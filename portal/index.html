@@ -1266,8 +1266,11 @@ function groundPix(src){
     else if(R>190&&G>180&&Bc>150&&R-Bc<50){ if(v<0.07){ p[i]-=10;p[i+1]-=10;p[i+2]-=10; } } }
   x.putImageData(d,0,0); return c;
 }
+function stampEyes(c,ox,oy,dir,a,mv,t){ const x=c.getContext('2d'), k=PIX_AVS*PIX_R, bob=mv?Math.round(Math.abs(Math.sin(t*11))*-2*k):0;
+  const ey=Math.round(oy-61.2*k)+bob, ex1=Math.round(ox+dir*3.6*k), ex2=Math.round(ox+dir*9*k); x.fillStyle='#14161c';
+  x.fillRect(Math.min(ex1,ex1+(dir<0?-1:0)),ey,1,2); x.fillRect(Math.min(ex2,ex2+(dir<0?-1:0)),ey,1,2); }
 function pixAvatar(a,t,dir,mv,emote){ const c=document.createElement('canvas'); c.width=150; c.height=180; const x=c.getContext('2d'); x.translate(75,160); x.scale(PIX_AVS,PIX_AVS); drawAvatar(x,a,t,dir,mv,emote);
-  return {c:pixelize(c,{levels:16}),ox:Math.round(75*PIX_R)+1,oy:Math.round(160*PIX_R)+1}; }
+  const p=pixelize(c,{levels:16}), ox=Math.round(75*PIX_R)+1, oy=Math.round(160*PIX_R)+1; stampEyes(p,ox,oy,dir||1,a,mv,t); return {c:p,ox,oy}; }
 
 const Dunia=(()=>{
   const WW=2400, WH=1700, SPEED=200, NEAR=520;
@@ -1513,7 +1516,8 @@ const Dunia=(()=>{
   function avSprite(p,T,now){
     const em=p.emote&&p.emote.until>now?p.emote.k:null, k=avKey(p), dir=p.dir||1;
     let f,t; if(em==='wave'){ f='w'+(Math.floor(T*8)%4); t=(Math.floor(T*8)%4)/8+0.3; } else if(p.mv){ const i=Math.floor(T*10+(p.x%7))%6; f='m'+i; t=i*(Math.PI*2/11)/6; } else { const i=Math.floor(T*1.5)%2; f='i'+i; t=i?0.8:0; }
-    return spr('av|'+k+'|'+dir+'|'+f,150,180,75,160,x=>{ x.scale(AVS,AVS); drawAvatar(x,p._a,t,dir,!!p.mv&&em!=='wave',em); },{levels:16});
+    const key='av|'+k+'|'+dir+'|'+f, had=!!SC[key], s=spr(key,150,180,75,160,x=>{ x.scale(AVS,AVS); drawAvatar(x,p._a,t,dir,!!p.mv&&em!=='wave',em); },{levels:16});
+    if(!had) stampEyes(s.c,s.ox,s.oy,dir,p._a,!!p.mv&&em!=='wave',t); return s;
   }
   function auraSprite(k,T,behind){ const f=Math.floor(T*10)%20; return spr('au|'+k+'|'+f+'|'+(behind?1:0),150,180,75,160,x=>{ x.scale(AVS,AVS); drawAura(x,k,f/10,behind); },{outline:false,alpha:60,levels:10}); }
   function treeV(x,ty2,sc){ x.scale(sc,sc); x.fillStyle='rgba(20,32,43,.28)'; ell(x,0,2,24,8); x.fill(); x.fillStyle='#6b4a2f'; x.fillRect(-5,-24,10,26); x.fillStyle='#8a6240'; x.fillRect(-5,-24,3,26);
