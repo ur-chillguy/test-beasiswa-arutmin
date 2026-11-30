@@ -1469,6 +1469,45 @@ const Dunia=(()=>{
     if(!st.buf) st.buf=document.createElement('canvas'); st.buf.width=st.bw; st.buf.height=st.bh; st.bx=st.buf.getContext('2d'); st.bx.imageSmoothingEnabled=false; }
   function cam(){ const gw=Math.round(WW*R), gh=Math.round(WH*R); return {x:Math.round(Math.max(0,Math.min(gw-st.bw,st.me.x*R-st.bw/2))),y:Math.round(Math.max(0,Math.min(gh-st.bh,st.me.y*R-st.bh/2)))}; }
   function screenToWorld(cx,cy){ const c=cam(); return {x:(cx/st.pcss+c.x)/R,y:(cy/st.pcss+c.y)/R}; }
+  async function connect(){
+    try{
+      const [dir,ut]=await Promise.all([q(sb.rpc('dunia_direktori')),q(sb.from('user_title').select('user_id,title_id'))]);
+      if(!st) return;
+      st.dir=Object.fromEntries(dir.map(x=>[x.user_id,x])); ut.forEach(r=>{(st.titles[r.user_id]=st.titles[r.user_id]||new Set()).add(r.title_id);});
+      await sb.realtime.setAuth((await sb.auth.getSession()).data.session.access_token);
+      const ch=sb.channel('dunia:kota',{config:{private:true,presence:{key:S.uid},broadcast:{self:false}}}); st.ch=ch;
+      ch.on('presence',{event:'sync'},()=>{ if(!st) return; const ps=ch.presenceState(); const ids=new Set(Object.keys(ps));
+        ids.forEach(id=>{ if(id===S.uid) return; const p=ps[id][0]; const o=st.others.get(id);
+          if(!o) st.others.set(id,{id,x:p.x,y:p.y,tx:p.x,ty:p.y,dir:p.dir||1,mv:false,nama:(st.dir[id]||{}).nama||p.nama,avatar:p.avatar||{},title:p.title,bubble:null});
+          else { o.avatar=p.avatar||o.avatar; o.title=p.title; } });
+        [...st.others.keys()].forEach(id=>{ if(!ids.has(id)) st.others.delete(id); });
+        $('#dOn').textContent=(st.others.size+1)+' online'; });
+      ch.on('broadcast',{event:'pos'},({payload:p})=>{ const o=st&&st.others.get(p.id); if(o){o.tx=p.x;o.ty=p.y;o.dir=p.dir;o.mv=p.m;} });
+      ch.on('broadcast',{event:'chat'},({payload:p})=>{ const o=st&&st.others.get(p.id); if(!o) return; o.bubble={t:String(p.t).slice(0,140),until:performance.now()+7000}; if(Math.hypot(o.x-st.me.x,o.y-st.me.y)<NEAR) addLog(o.nama,p.t); });
+      ch.on('broadcast',{event:'emote'},({payload:p})=>{ const o=st&&st.others.get(p.id); if(o) o.emote={k:p.k,until:performance.now()+2200}; });
+      ch.subscribe(async s=>{ if(s==='SUBSCRIBED') await track(); if(s==='CHANNEL_ERROR'||s==='TIMED_OUT') toast('Koneksi EFL World terputus. Kamu tetap bisa jalan-jalan, tapi belum terlihat oleh teman.'); });
+    }catch(err){ toast('EFL World mode offline: '+errText(err)); }
+  }
+  const track=()=>st&&st.ch&&st.ch.track({x:Math.round(st.me.x),y:Math.round(st.me.y),dir:st.me.dir,nama:st.me.nama,avatar:st.me.avatar,title:st.me.title});
+  function addLog(n,t){ const l=$('#dLog'); if(!l) return; st.chat.push([n,t]); st.chat=st.chat.slice(-30); l.classList.add('on'); l.innerHTML=st.chat.map(([a,b])=>`<div><b>${e(a)}:</b> ${e(b)}</div>`).join(''); l.scrollTop=1e6; }
+  function sendChat(t){ st.me.bubble={t,until:performance.now()+7000}; addLog('Kamu',t); st.ch&&st.ch.send({type:'broadcast',event:'chat',payload:{id:S.uid,t}}); }
+  function wave(){ if(!st) return; st.me.emote={k:'wave',until:performance.now()+2200}; st.ch&&st.ch.send({type:'broadcast',event:'emote',payload:{id:S.uid,k:'wave'}}); }
+  function loop(now){
+    if(!st) return; const dt=Math.min(.05,(now-(st.last||now))/1000); st.last=now; const T=(now-st.t0)/1000;
+    const k=st.keys, me=st.me; let vx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0), vy=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0);
+    if(st.joy){vx=st.joy.x;vy=st.joy.y;}
+    if(st.target&&!vx&&!vy){ const dx=st.target.x-me.x, dy=st.target.y-me.y, d=Math.hypot(dx,dy); if(d<8){ const th=st.target.then; st.target=null; if(th){ st.zone=B.find(b=>b.k===th); interact(); } } else { vx=dx/d; vy=dy/d; } }
+    const m=Math.hypot(vx,vy); me.mv=m>0.15;
+    if(me.mv){ const n=Math.max(1,m), sp=SPEED*Math.min(1,m), nx=me.x+vx/n*sp*dt, ny=me.y+vy/n*sp*dt; let moved=false;
+      if(!solid(nx,me.y)){me.x=nx;moved=true;} if(!solid(me.x,ny)){me.y=ny;moved=true;} if(Math.abs(vx)>0.1) me.dir=vx>0?1:-1;
+      if(!moved&&st.target){ st.stuck=(st.stuck||0)+dt; if(st.stuck>0.4){st.target=null;st.stuck=0;} } else st.stuck=0; }
+    if(st.ch&&(now-st.lastSent>110)&&(me.mv||st.wasMv)){ st.lastSent=now; st.ch.send({type:'broadcast',event:'pos',payload:{id:S.uid,x:Math.round(me.x),y:Math.round(me.y),dir:me.dir,m:me.mv}}); }
+    if(st.wasMv&&!me.mv) track(); st.wasMv=me.mv;
+    st.others.forEach(o=>{ o.x+=(o.tx-o.x)*Math.min(1,dt*9); o.y+=(o.ty-o.y)*Math.min(1,dt*9); });
+    st.ducks.forEach(d=>{ d[0]+=d[1]*30*dt; if(d[0]<60||d[0]>WW-60) d[1]*=-1; });
+    const z=nearZone(me); if((z&&z.k)!==(st.zone&&st.zone.k)){ st.zone=z; const b=$('#dAct'); if(z){b.textContent=(isTouch()?'':'[E] ')+(z.k==='papan'?'Baca papan pengumuman':'Masuk '+z.n);b.classList.remove('hidden');} else b.classList.add('hidden'); }
+    draw(now,T); st.raf=requestAnimationFrame(loop);
+  }
   function nightLevel(){ const h=+new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Asia/Makassar'}); return h>=19||h<5?1:h>=17?0.45:h<6?0.6:0; }
   function avKey(p){ const a=avNorm(p.avatar)||avDefault('L'); const k=JSON.stringify(a); if(p._ak!==k){ p._ak=k; p._a={...a,aura:'none'}; p._aura=a.aura; } return p._ak; }
   function avSprite(p,T,now){
