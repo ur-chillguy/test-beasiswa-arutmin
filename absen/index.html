@@ -281,7 +281,7 @@ function route(){
   $('#heroTitle').innerHTML = ev ? 'Evaluasi Pembinaan<br>Beasiswa Effort &amp; Vokasi' : 'Absen Pembinaan<br>Beasiswa Effort &amp; Vokasi';
   if(ev) initEval();
 }
-addEventListener('hashchange', route); route();
+addEventListener('hashchange', route);
 
 /* ---------- Sesi ---------- */
 const I = {
@@ -521,6 +521,7 @@ $('#rLoad').addEventListener('click', async ()=>{
   }catch(e){ out.innerHTML='<div class="msg err">Koneksi bermasalah.</div>'; }
 });
 
+route();
 loadSession();
 </script>
 </body>
