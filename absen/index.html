@@ -73,6 +73,12 @@
   .bar{height:8px;border-radius:99px;background:#e8e3d8;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--pri)}
   .cm{border-top:1px solid var(--line);padding:9px 0;font-size:13px}.cm b{display:block}
   .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;font-weight:600}.chk input{width:auto}
+  .tbl{width:100%;font-size:13px}.tbl td{vertical-align:top;cursor:pointer}.tbl tr:hover td{background:#f4f1ea}
+  .sub{font-size:11px;color:var(--mute)}
+  .chip.mid{background:#fbf1de;color:var(--warn)}
+  .filebox{border:1.5px dashed var(--line);border-radius:12px;padding:14px;background:#fff}
+  .photo{width:120px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block;margin-top:8px}
+  .rowbtn{display:flex;gap:8px;margin-top:8px}.rowbtn button{padding:9px 10px;font-size:13px;border-radius:10px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media (prefers-reduced-motion:no-preference){ .card{animation:up .35s ease both} @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}} }
 </style>
@@ -179,6 +185,39 @@
     <section class="card success hidden" id="eOk"><div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div><h2 style="margin:0 0 6px">Terima kasih!</h2><div class="stat">Evaluasi kamu sudah tercatat.</div></section>
   </div>
 
+  <!-- ===== IZIN ===== -->
+  <div id="viewIzin" class="hidden">
+    <section class="card" id="izForm">
+      <div class="step"><h2>Izin tidak mengikuti pembinaan</h2></div>
+      <div class="hint" style="margin-top:-6px">Izin hanya sah bila disertai surat resmi ber-kop Universitas dan ditandatangani Wakil Rektor Bidang Kemahasiswaan. Tanpa surat yang disetujui panitia, ketidakhadiran dihitung tanpa keterangan.</div>
+      <label for="zSesi">Pembinaan yang tidak diikuti</label><select id="zSesi"><option value="">Memuat…</option></select>
+      <label for="zNim">NIM</label><input id="zNim" autocomplete="off" autocapitalize="characters">
+      <div class="hint" id="zNama">Nama akan muncul setelah NIM dikenali.</div>
+      <label for="zAlasan">Alasan tidak mengikuti</label><textarea id="zAlasan"></textarea>
+      <label for="zFile">Surat izin (PDF, JPG, atau PNG, maks 5 MB)</label>
+      <div class="filebox"><input id="zFile" type="file" accept="application/pdf,image/jpeg,image/png"></div>
+      <div style="margin-top:14px"><button class="btn-pri" id="zSubmit">Kirim izin</button></div>
+      <div id="zMsg"></div>
+    </section>
+    <section class="card success hidden" id="zOk"><h2 style="margin:0 0 6px">Izin terkirim</h2><div class="stat">Panitia akan memeriksa suratmu. Izin dihitung sah setelah disetujui.</div></section>
+  </div>
+
+  <!-- ===== PAS FOTO ===== -->
+  <div id="viewFoto" class="hidden">
+    <section class="card" id="fForm">
+      <div class="step"><h2>Unggah pas foto</h2></div>
+      <div class="hint" style="margin-top:-6px">Foto formal berlatar polos, wajah terlihat jelas. Foto dipakai untuk data penerima beasiswa dan sertifikat, dan diverifikasi panitia.</div>
+      <label for="fNim">NIM</label><input id="fNim" autocomplete="off" autocapitalize="characters">
+      <div class="hint" id="fNama">Nama akan muncul setelah NIM dikenali.</div>
+      <label for="fFile">Pilih foto</label>
+      <div class="filebox"><input id="fFile" type="file" accept="image/*"></div>
+      <img id="fPrev" class="photo hidden" alt="Pratinjau pas foto">
+      <div style="margin-top:14px"><button class="btn-pri" id="fSubmit">Kirim pas foto</button></div>
+      <div id="fMsg"></div>
+    </section>
+    <section class="card success hidden" id="fOk"><h2 style="margin:0 0 6px">Pas foto terkirim</h2><div class="stat">Menunggu verifikasi panitia.</div></section>
+  </div>
+
   <!-- ===== ADMIN ===== -->
   <div id="viewAdmin" class="hidden">
     <section class="card" id="adLogin">
@@ -240,6 +279,40 @@
         <label for="rLink">Link evaluasi untuk peserta</label>
         <input id="rLink" readonly onclick="this.select()">
       </section>
+      <section class="card">
+        <div class="step"><b>E</b><h2>Mahasiswa &amp; status</h2></div>
+        <div id="mSum" class="stat">—</div>
+        <div class="two" style="margin-top:8px">
+          <div><label for="mQ">Cari nama / NIM</label><input id="mQ"></div>
+          <div><label for="mF">Tampilkan</label><select id="mF"><option value="">Semua aktif wajib</option><option value="warn">Peringatan alfa</option><option value="siap">Siap ditindaklanjuti</option><option value="ipk">Peringatan IPK</option><option value="nonim">NIM kosong</option><option value="foto">Foto menunggu</option><option value="all">Semua data</option></select></div>
+        </div>
+        <div style="margin-top:10px"><table class="tbl" id="mTbl"></table></div>
+        <div class="rowbtn"><button class="btn-sec" id="mAdd">Tambah mahasiswa</button><button class="btn-ghost" id="mReload">Muat ulang</button></div>
+        <div id="mEdit" class="hidden" style="margin-top:14px;border-top:1px solid var(--line);padding-top:6px">
+          <div class="lbl" id="meTitle"></div>
+          <label for="meNim">NIM</label><input id="meNim" autocapitalize="characters">
+          <label for="meNama">Nama</label><input id="meNama">
+          <div class="two"><div><label for="meAng">Angkatan (Gen)</label><input id="meAng" inputmode="numeric"></div><div><label for="meJalur">Jalur</label><select id="meJalur"><option>Effort</option><option>Vokasi</option><option>Vokasi Tanpa Uang Saku</option></select></div></div>
+          <label for="meKampus">Kampus</label><select id="meKampus"><option>Universitas Lambung Mangkurat</option><option>Universitas Islam Negeri Antasari</option><option>Poltekkes Kemenkes Banjarmasin</option><option>Politeknik Negeri Tanah Laut</option><option>Universitas Terbuka</option></select>
+          <label for="meJur">Jurusan</label><input id="meJur">
+          <div class="two"><div><label for="meStatus">Status</label><select id="meStatus"><option>Aktif</option><option>Perlu dicek</option><option>Lulus</option><option>Berhenti</option><option>Drop Out</option><option>Meninggal</option><option>IPK &lt; 2.75</option></select></div><div><label for="meWajib">Wajib pembinaan</label><select id="meWajib"><option>Ya</option><option>Tidak</option></select></div></div>
+          <div class="two"><div><label for="meSejak">Wajib sejak</label><input id="meSejak" type="date"></div><div><label for="meHp">No HP</label><input id="meHp" inputmode="tel"></div></div>
+          <div class="two"><div><label for="meIpk">IPK</label><input id="meIpk" inputmode="decimal"></div><div><label for="meSem">Semester IPK</label><input id="meSem"></div></div>
+          <label for="meCat">Catatan</label><input id="meCat">
+          <div id="meFoto"></div>
+          <div class="row2" style="grid-template-columns:1fr 1fr"><button class="btn-pri" id="meSave">Simpan</button><button class="btn-ghost" id="meCancel">Tutup</button></div>
+          <div id="meMsg"></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="step"><b>F</b><h2>Izin masuk</h2></div>
+        <div id="iList" class="stat">—</div>
+        <div class="rowbtn"><button class="btn-ghost" id="iReload">Muat ulang</button></div>
+        <div id="iMsg"></div>
+        <label for="iLink">Link form izin dan pas foto untuk mahasiswa</label>
+        <input id="iLink" readonly onclick="this.select()">
+        <input id="fLink" readonly onclick="this.select()" style="margin-top:6px">
+      </section>
     </div>
     <footer><a href="#">← Kembali ke halaman absen</a></footer>
   </div>
@@ -266,12 +339,14 @@ function dist(a,b,c,d){ const R=6371000,k=Math.PI/180,x=(c-a)*k,y=(d-b)*k;
 
 /* ---------- Routing ---------- */
 function route(){
-  const h = location.hash, admin = h === '#admin', ev = h === '#evaluasi';
+  const h = location.hash, admin = h === '#admin', ev = h === '#evaluasi', iz = h === '#izin', fo = h === '#foto';
   $('#viewAdmin').classList.toggle('hidden', !admin);
   $('#viewEval').classList.toggle('hidden', !ev);
-  $('#viewPeserta').classList.toggle('hidden', admin || ev);
-  $('#heroTitle').innerHTML = ev ? 'Evaluasi Pembinaan<br>Beasiswa Effort &amp; Vokasi' : 'Absen Pembinaan<br>Beasiswa Effort &amp; Vokasi';
-  if(ev) initEval();
+  $('#viewIzin').classList.toggle('hidden', !iz);
+  $('#viewFoto').classList.toggle('hidden', !fo);
+  $('#viewPeserta').classList.toggle('hidden', admin || ev || iz || fo);
+  $('#heroTitle').innerHTML = ev ? 'Evaluasi Pembinaan<br>Beasiswa Effort &amp; Vokasi' : iz ? 'Izin Pembinaan<br>Beasiswa Effort &amp; Vokasi' : fo ? 'Pas Foto<br>Penerima Beasiswa' : 'Absen Pembinaan<br>Beasiswa Effort &amp; Vokasi';
+  if(ev) initEval(); if(iz) initIzin();
 }
 addEventListener('hashchange', route);
 
@@ -481,9 +556,10 @@ $('#eSubmit').addEventListener('click', async ()=>{
 });
 
 /* Admin: evaluasi panitia & rekap */
-async function loadAdminSessions(){
+async function loadAdminSessions(){ loadMhs(); loadIzin();
   try{ const r=await apiGet({action:'sessions'}); const o=optSes(r.sessions||[]); $('#pSesi').innerHTML=o; $('#rSesi').innerHTML=o; }catch(e){}
   $('#rLink').value=location.origin+location.pathname+'#evaluasi';
+  $('#iLink').value=location.origin+location.pathname+'#izin'; $('#fLink').value=location.origin+location.pathname+'#foto';
   if(!$('#pRates').children.length) buildRates('#pRates',KC,evC);
 }
 $('#pSubmit').addEventListener('click', async ()=>{
@@ -507,6 +583,97 @@ $('#rLoad').addEventListener('click', async ()=>{
     out.innerHTML=`<div class="stat"><b>${esc(r.sesi.materi)}</b> · hadir (absen): <b>${r.hadir}</b></div>`+blk('Peserta',r.peserta,kp)+blk('Panitia',r.panitia,kc);
   }catch(e){ out.innerHTML='<div class="msg err">Koneksi bermasalah.</div>'; }
 });
+
+/* ---------- Izin & pas foto (peserta) ---------- */
+const fileB64 = f => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(f); });
+function watchNim(inp, out){ let t; $(inp).addEventListener('input',e=>{ clearTimeout(t); const v=e.target.value.trim(); $(out).textContent='Nama akan muncul setelah NIM dikenali.'; if(v.length<6) return;
+  t=setTimeout(async()=>{ try{ const r=await apiGet({action:'lookup',nim:v}); $(out).textContent = r.data&&r.data.nama ? r.data.nama+' · '+(r.data.univ||'') : 'NIM tidak ditemukan.'; }catch(e){} },500); }); }
+let izInit=false;
+async function initIzin(){
+  if(izInit) return; izInit=true; watchNim('#zNim','#zNama');
+  try{ const r=await apiGet({action:'sessions'}); $('#zSesi').innerHTML='<option value="">Pilih pembinaan…</option>'+optSes(r.sessions||[]); }catch(e){ $('#zSesi').innerHTML='<option value="">Gagal memuat</option>'; }
+}
+$('#zSubmit').addEventListener('click', async ()=>{
+  const b=$('#zSubmit'); msg('#zMsg',''); const f=$('#zFile').files[0];
+  if(!$('#zSesi').value||!$('#zNim').value.trim()||!$('#zAlasan').value.trim()) return msg('#zMsg','Lengkapi pembinaan, NIM, dan alasan.');
+  if(!f) return msg('#zMsg','Lampirkan surat izin.');
+  if(f.size>5*1024*1024) return msg('#zMsg','Ukuran surat maksimal 5 MB.');
+  b.disabled=true; b.textContent='Mengirim…';
+  try{ const r=await apiPost({action:'izin_submit',sessionId:$('#zSesi').value,nim:$('#zNim').value,alasan:$('#zAlasan').value,mime:f.type,surat:await fileB64(f)});
+    if(!r.ok) msg('#zMsg',r.error||'Gagal mengirim.'); else { $('#izForm').classList.add('hidden'); $('#zOk').classList.remove('hidden'); window.scrollTo(0,0); } }
+  catch(e){ msg('#zMsg','Koneksi bermasalah. Coba lagi.'); }
+  b.disabled=false; b.textContent='Kirim izin';
+});
+let fotoB64=null; watchNim('#fNim','#fNama');
+$('#fFile').addEventListener('change', e=>{ const f=e.target.files[0]; fotoB64=null; $('#fPrev').classList.add('hidden'); if(!f) return;
+  const img=new Image(); img.onload=()=>{ const W=600,H=800,c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+    const k=Math.max(W/img.width,H/img.height), w=img.width*k, h=img.height*k; g.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+    const d=c.toDataURL('image/jpeg',0.85); fotoB64=d.split(',')[1]; $('#fPrev').src=d; $('#fPrev').classList.remove('hidden'); URL.revokeObjectURL(img.src); };
+  img.onerror=()=>msg('#fMsg','File bukan gambar yang valid.'); img.src=URL.createObjectURL(f); });
+$('#fSubmit').addEventListener('click', async ()=>{
+  const b=$('#fSubmit'); msg('#fMsg','');
+  if(!$('#fNim').value.trim()) return msg('#fMsg','Isi NIM dulu.'); if(!fotoB64) return msg('#fMsg','Pilih foto dulu.');
+  b.disabled=true; b.textContent='Mengirim…';
+  try{ const r=await apiPost({action:'mhs_foto',nim:$('#fNim').value,foto:fotoB64});
+    if(!r.ok) msg('#fMsg',r.error||'Gagal mengirim.'); else { $('#fForm').classList.add('hidden'); $('#fOk').classList.remove('hidden'); window.scrollTo(0,0); } }
+  catch(e){ msg('#fMsg','Koneksi bermasalah. Coba lagi.'); }
+  b.disabled=false; b.textContent='Kirim pas foto';
+});
+
+/* ---------- Admin: mahasiswa, status, izin ---------- */
+let MHS=[], editId=null;
+const lvChip = l => l==='Siap ditindaklanjuti' ? '<span class="chip bad">Siap ditindaklanjuti</span>' : l==='Peringatan' ? '<span class="chip mid">Peringatan</span>' : l==='Aman' ? '<span class="chip ok">Aman</span>' : '';
+async function loadMhs(){
+  const r=await apiPost({action:'admin_mhs_list',pin:st.pin}); if(!r.ok){ $('#mSum').textContent=r.error||'Gagal memuat.'; return; }
+  MHS=r.mhs; $('#mSum').dataset.n=r.sesiDihitung; renderMhs();
+}
+function renderMhs(){
+  const wajib=MHS.filter(x=>x.status==='Aktif'&&x.wajib==='Ya');
+  const c=k=>wajib.filter(x=>x.level===k).length, ipk=wajib.filter(x=>x.ipkFlag).length;
+  $('#mSum').innerHTML=`<b>${wajib.length}</b> mahasiswa wajib · ${c('Aman')} aman · ${c('Peringatan')} peringatan · ${c('Siap ditindaklanjuti')} siap ditindaklanjuti · ${ipk} IPK perlu perhatian<div class="hint">Alfa dihitung hanya untuk sesi yang absennya sudah ditutup (${$('#mSum').dataset.n||0} sesi).</div>`;
+  const q=$('#mQ').value.trim().toLowerCase(), f=$('#mF').value;
+  const rows=MHS.filter(x=>{
+    if(q && !(x.nama.toLowerCase().includes(q)||x.nim.toLowerCase().includes(q))) return false;
+    if(f==='all') return true;
+    if(f==='warn') return x.level==='Peringatan'; if(f==='siap') return x.level==='Siap ditindaklanjuti';
+    if(f==='ipk') return !!x.ipkFlag; if(f==='nonim') return !x.nim; if(f==='foto') return x.foto==='Menunggu';
+    return x.status==='Aktif'&&x.wajib==='Ya'; });
+  $('#mTbl').innerHTML = rows.length ? '<tr><th>Nama</th><th>H/I/A</th><th>Status</th></tr>'+rows.map(x=>`<tr data-id="${esc(x.id)}"><td>${esc(x.nama)}<div class="sub">${esc(x.nim||'NIM kosong')} · Gen ${esc(x.angkatan)}</div></td><td>${x.hadir}/${x.izin}/${x.alfa}</td><td>${lvChip(x.level)}${x.ipkFlag?` <span class="chip bad">${esc(x.ipkFlag)}</span>`:''}${x.status!=='Aktif'?`<span class="sub">${esc(x.status)}</span>`:''}</td></tr>`).join('') : '<tr><td>Tidak ada data.</td></tr>';
+}
+$('#mQ').addEventListener('input',renderMhs); $('#mF').addEventListener('change',renderMhs); $('#mReload').addEventListener('click',loadMhs);
+$('#mTbl').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-id]'); if(tr) openEdit(tr.dataset.id); });
+function openEdit(id){
+  editId=id; const x=id?MHS.find(m=>m.id===id):{nim:'',nama:'',angkatan:'6',jalur:'Effort',kampus:'Universitas Lambung Mangkurat',jurusan:'',status:'Aktif',wajib:'Ya',wajibSejak:new Date().toISOString().slice(0,10),hp:'',ipk:'',semIpk:'',catatan:'',foto:'Belum'};
+  $('#meTitle').textContent = id ? 'Edit: '+x.nama : 'Mahasiswa baru';
+  const set=(i,v)=>$('#'+i).value=v==null?'':v;
+  set('meNim',x.nim); set('meNama',x.nama); set('meAng',x.angkatan); set('meJalur',x.jalur); set('meKampus',x.kampus); set('meJur',x.jurusan);
+  set('meStatus',x.status==='IPK < 2.75'?'IPK < 2.75':x.status); set('meWajib',x.wajib); set('meSejak',x.wajibSejak); set('meHp',x.hp); set('meIpk',x.ipk); set('meSem',x.semIpk); set('meCat',x.catatan);
+  const fo=$('#meFoto'); fo.innerHTML = id ? `<div class="lbl" style="margin-top:12px">Pas foto: ${esc(x.foto||'Belum')}</div>`+(x.foto&&x.foto!=='Belum'?'<div class="rowbtn"><button class="btn-sec" data-op="get">Lihat</button><button class="btn-sec" data-op="verify">Verifikasi</button><button class="btn-ghost" data-op="reset">Hapus</button></div><div id="meImg"></div>':'') : '';
+  msg('#meMsg',''); $('#mEdit').classList.remove('hidden'); $('#mEdit').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('#mAdd').addEventListener('click',()=>openEdit(null)); $('#meCancel').addEventListener('click',()=>$('#mEdit').classList.add('hidden'));
+$('#meFoto').addEventListener('click',async e=>{ const b=e.target.closest('button[data-op]'); if(!b) return; const op=b.dataset.op;
+  if(op==='reset'&&!confirm('Hapus pas foto ini?')) return;
+  const r=await apiPost({action:'admin_foto',pin:st.pin,id:editId,op}); if(!r.ok) return msg('#meMsg',r.error);
+  if(op==='get') $('#meImg').innerHTML=`<img class="photo" alt="Pas foto" src="data:${r.mime};base64,${r.b64}">`; else { msg('#meMsg',op==='verify'?'Foto terverifikasi.':'Foto dihapus.','ok'); await loadMhs(); openEdit(editId); } });
+$('#meSave').addEventListener('click',async()=>{
+  const b=$('#meSave'); b.disabled=true; msg('#meMsg','');
+  const g=i=>$('#'+i).value;
+  const fields={nim:g('meNim'),nama:g('meNama'),angkatan:g('meAng'),tahunSk:String(2020+(+g('meAng')||0)),jalur:g('meJalur'),kampus:g('meKampus'),jurusan:g('meJur'),status:g('meStatus'),wajib:g('meWajib'),wajibSejak:g('meSejak'),hp:g('meHp'),ipk:g('meIpk'),semIpk:g('meSem'),catatan:g('meCat')};
+  try{ const r=await apiPost({action:'admin_mhs_save',pin:st.pin,id:editId||'',fields}); if(!r.ok) msg('#meMsg',r.error); else { msg('#meMsg','Tersimpan.','ok'); await loadMhs(); editId=r.id; } }
+  catch(e){ msg('#meMsg','Koneksi bermasalah.'); }
+  b.disabled=false;
+});
+async function loadIzin(){
+  const r=await apiPost({action:'admin_izin_list',pin:st.pin}); if(!r.ok){ $('#iList').textContent=r.error||'Gagal memuat.'; return; }
+  $('#iList').innerHTML = r.izin.length ? r.izin.map(z=>`<div class="cm" data-id="${esc(z.id)}"><b>${esc(z.nama)} · ${esc(z.nim)}</b>${esc(z.materi)} (${esc(z.tanggal)})<br>${esc(z.alasan)}<br><span class="chip ${z.status==='Disetujui'?'ok':z.status==='Ditolak'?'bad':'wait'}">${esc(z.status)}</span>${z.catatan?' '+esc(z.catatan):''}<div class="rowbtn"><button class="btn-sec" data-act="surat">Lihat surat</button><button class="btn-sec" data-act="Disetujui">Setujui</button><button class="btn-ghost" data-act="Ditolak">Tolak</button></div></div>`).join('') : 'Belum ada izin masuk.';
+}
+$('#iReload').addEventListener('click',loadIzin);
+$('#iList').addEventListener('click',async e=>{ const b=e.target.closest('button[data-act]'); if(!b) return; const id=b.closest('.cm').dataset.id, act=b.dataset.act;
+  if(act==='surat'){ const r=await apiPost({action:'admin_izin_surat',pin:st.pin,id}); if(!r.ok) return msg('#iMsg',r.error);
+    const bin=atob(r.b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); window.open(URL.createObjectURL(new Blob([u],{type:r.mime})),'_blank'); return; }
+  let cat=''; if(act==='Ditolak'){ cat=prompt('Alasan penolakan (mis. tidak ber-kop / tanpa tanda tangan Warek):'); if(cat===null) return; }
+  const r=await apiPost({action:'admin_izin_decide',pin:st.pin,id,status:act,catatan:cat}); if(!r.ok) return msg('#iMsg',r.error); msg('#iMsg','Izin '+act.toLowerCase()+'.','ok'); loadIzin(); loadMhs(); });
 
 route();
 loadSession();
