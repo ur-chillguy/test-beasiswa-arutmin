@@ -1507,7 +1507,7 @@ const Dunia=(()=>{
   function bench(x,[bx,by]){ x.fillStyle='#7a5536'; x.fillRect(bx-24,by-14,48,6); x.fillRect(bx-24,by-24,48,5); x.fillStyle='#3a3f47'; x.fillRect(bx-20,by-8,4,8); x.fillRect(bx+16,by-8,4,8); }
   function player(x,p,T,now,self){
     const em=p.emote&&p.emote.until>now?p.emote.k:null;
-    x.save(); x.translate(p.x,p.y); drawAvatar(x,p.avatar,T+(self?0:p.x*0.01),p.dir||1,p.mv,em);
+    x.save(); x.translate(p.x,p.y); x.scale(1.25,1.25); drawAvatar(x,p.avatar,T+(self?0:p.x*0.01),p.dir||1,p.mv,em);
     // label
     const d=self?{peran:st.me.status}:(st.dir[p.id]||{}), status=self?st.me.status:d.peran;
     const titleId=p.title&&(self?(S.myTitles||[]).includes(p.title):(st.titles[p.id]&&st.titles[p.id].has(p.title)))?p.title:null;
@@ -1610,7 +1610,7 @@ const Dunia=(()=>{
       #avEd .op canvas{width:72px;height:72px;display:block;margin:0 auto 2px}
       #avEd .op.on{border-color:#0f5b45;box-shadow:0 0 0 2px #0f5b4533}
       #avEd .op.lock{opacity:.5}
-      #avEd .op .lk{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:5px;background:#14202b;color:#fff;font-size:11px;line-height:18px}
+      #avEd .op .lk{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:6px;background:#14202b;display:grid;place-items:center}
       #avEd .sw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
       #avEd .sw button{width:34px;height:34px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1.5px #d8d2c4;position:relative}
       #avEd .sw button.on{box-shadow:0 0 0 3px #14202b}
@@ -1632,9 +1632,9 @@ const Dunia=(()=>{
       raf=requestAnimationFrame(anim); }; anim();
     const CROP={head:[3,-62],body:[2.2,-40],feet:[3.2,-12],full:[1.45,-42]};
     const thumb=(cv,a,crop)=>{ const x=cv.getContext('2d'); x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,144,144); const [sc,cy]=CROP[crop]||CROP.full;
-      x.setTransform(sc,0,0,sc,72,72-cy*sc); drawAvatar(x,a,0.3,1,false,null); };
+      if(crop!=='full'){ a={...a,weapon:'none',back:'none',aura:'none'}; } x.setTransform(sc,0,0,sc,72,72-cy*sc); drawAvatar(x,a,0.3,1,false,null); };
     const locked=o=>o&&o.req&&!un.has(o.req);
-    const opt=(key,list,crop)=>`<div class="grid4">${list.map(o=>`<button type="button" class="op ${cur[key]===o.id?'on':''} ${locked(o)?'lock':''}" data-k="${key}" data-v="${o.id}" aria-pressed="${cur[key]===o.id}"><canvas width="144" height="144" data-c="${crop}"></canvas>${e(o.n)}${locked(o)?'<span class="lk" aria-label="Terkunci">✕</span>':''}</button>`).join('')}</div>`;
+    const opt=(key,list,crop)=>`<div class="grid4">${list.map(o=>`<button type="button" class="op ${cur[key]===o.id?'on':''} ${locked(o)?'lock':''}" data-k="${key}" data-v="${o.id}" aria-pressed="${cur[key]===o.id}"><canvas width="144" height="144" data-c="${crop}"></canvas>${e(o.n)}${locked(o)?'<span class="lk" aria-label="Terkunci"><svg viewBox="0 0 12 14" width="11" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7.5" rx="1.6" fill="#fff"/><path d="M3.3 6V4.2a2.7 2.7 0 0 1 5.4 0V6" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span>':''}</button>`).join('')}</div>`;
     const sw=(key,list)=>`<div class="sw">${list.map(c=>{const col=typeof c==='string'?c:c.c, lk=typeof c==='object'&&!un.has(c.req); return `<button type="button" class="${cur[key]===col?'on':''} ${lk?'lock':''}" data-ck="${key}" data-cv="${col}" data-req="${lk?c.req:''}" style="background:${col}" aria-label="Warna ${col}${lk?' (terkunci)':''}"></button>`;}).join('')}</div>`;
     const drawOpts=()=>{
       $('#avCats').innerHTML=CATS.map(([k,l])=>`<button type="button" role="tab" class="${cat===k?'on':''}" data-cat="${k}" aria-selected="${cat===k}">${l}</button>`).join('');
