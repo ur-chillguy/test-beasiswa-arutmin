@@ -16,16 +16,13 @@
   body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     background:var(--bg);color:var(--ink);line-height:1.45;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
   .hero{background:var(--pri);color:#fff;padding:28px 20px 70px;position:relative;overflow:hidden}
-  .hero svg.contour{position:absolute;inset:0;width:100%;height:100%;opacity:.16}
   .hero .in{max-width:560px;margin:0 auto;position:relative}
   .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;font-weight:600}
   h1{font-size:26px;line-height:1.15;margin:6px 0 0;font-weight:800;letter-spacing:-.01em}
   main{max-width:560px;margin:-48px auto 0;padding:0 16px 40px;position:relative}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
   .sess{display:grid;gap:10px}
-  .sess .row{display:flex;gap:10px;align-items:flex-start}
-  .ico{flex:0 0 34px;height:34px;border-radius:10px;background:#e8f1ed;color:var(--pri);display:grid;place-items:center}
-  .ico svg{width:18px;height:18px}
+  .sess .row{padding:8px 0;border-top:1px solid var(--line)}
   .lbl{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
   .val{font-weight:700}
   .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px}
@@ -82,11 +79,6 @@
 </head>
 <body>
 <header class="hero">
-  <svg class="contour" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" stroke-width="1.2">
-    <path d="M-20 170 C60 120 120 190 200 140 S340 90 430 130"/><path d="M-20 150 C60 100 120 170 200 120 S340 70 430 110"/>
-    <path d="M-20 130 C60 80 120 150 200 100 S340 50 430 90"/><path d="M-20 110 C60 60 120 130 200 80 S340 30 430 70"/>
-    <path d="M-20 190 C60 140 120 210 200 160 S340 110 430 150"/><path d="M-20 210 C60 160 120 230 200 180 S340 130 430 170"/>
-  </svg>
   <div class="in">
     <div class="eyebrow">PT Arutmin Indonesia · Effort Future Leaders</div>
     <h1 id="heroTitle">Absen Pembinaan<br>Beasiswa Effort &amp; Vokasi</h1>
@@ -190,7 +182,7 @@
   <!-- ===== ADMIN ===== -->
   <div id="viewAdmin" class="hidden">
     <section class="card" id="adLogin">
-      <div class="step"><b>🔒</b><h2>Masuk admin</h2></div>
+      <div class="step"><h2>Masuk admin</h2></div>
       <label for="pin">PIN admin</label>
       <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN dari tab Config di Sheets">
       <div style="margin-top:12px"><button class="btn-pri" id="btnLogin">Masuk</button></div>
@@ -284,11 +276,6 @@ function route(){
 addEventListener('hashchange', route);
 
 /* ---------- Sesi ---------- */
-const I = {
-  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
-  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h12"/></svg>',
-  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'
-};
 async function loadSession(){
   try{
     const r = await apiGet({action:'session'});
@@ -301,9 +288,9 @@ async function loadSession(){
       <div class="lbl">Sesi pembinaan</div>
       <span class="badge ${s.aktif?'on':'off'}"><i></i>${s.aktif?'Absen dibuka':'Absen ditutup'}</span>
     </div>
-    <div class="row"><div class="ico">${I.book}</div><div><div class="lbl">Materi</div><div class="val">${esc(s.materi)}</div></div></div>
-    <div class="row"><div class="ico">${I.cal}</div><div><div class="lbl">Tanggal</div><div class="val">${esc(fmtDate(s.tanggal))}</div></div></div>
-    <div class="row"><div class="ico">${I.pin}</div><div><div class="lbl">Lokasi</div><div class="val">${esc(s.lokasi)}</div><div class="hint" style="margin:0">Radius valid ${s.radius} m</div></div></div>`;
+    <div class="row"><div><div class="lbl">Materi</div><div class="val">${esc(s.materi)}</div></div></div>
+    <div class="row"><div><div class="lbl">Tanggal</div><div class="val">${esc(fmtDate(s.tanggal))}</div></div></div>
+    <div class="row"><div><div class="lbl">Lokasi</div><div class="val">${esc(s.lokasi)}</div><div class="hint" style="margin:0">Radius valid ${s.radius} m</div></div></div>`;
   $('#formWrap').classList.toggle('hidden', !s.aktif);
   if(localStorage.getItem('absen_'+s.id)) showSuccess(JSON.parse(localStorage.getItem('absen_'+s.id)));
 }
