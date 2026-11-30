@@ -65,6 +65,17 @@
   .hidden{display:none!important}
   table{width:100%;border-collapse:collapse;font-size:13px}
   td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+  .rate{padding:12px 0;border-bottom:1px solid var(--line)} .rate:last-of-type{border-bottom:0}
+  .rate .q{font-size:14px;font-weight:700;margin-bottom:8px}
+  .rate .opts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .rate .opts button{padding:10px 0;border-radius:10px;background:#fff;color:var(--ink);border:1.5px solid var(--line);font-size:15px}
+  .rate .opts button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  .rate .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:4px}
+  textarea{width:100%;font:inherit;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none;resize:vertical;min-height:76px}
+  textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px #0f5b4522}
+  .bar{height:8px;border-radius:99px;background:#e8e3d8;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--pri)}
+  .cm{border-top:1px solid var(--line);padding:9px 0;font-size:13px}.cm b{display:block}
+  .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;font-weight:600}.chk input{width:auto}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media (prefers-reduced-motion:no-preference){ .card{animation:up .35s ease both} @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}} }
 </style>
@@ -78,7 +89,7 @@
   </svg>
   <div class="in">
     <div class="eyebrow">PT Arutmin Indonesia · Effort Future Leaders</div>
-    <h1>Absen Pembinaan<br>Beasiswa Effort &amp; Vokasi</h1>
+    <h1 id="heroTitle">Absen Pembinaan<br>Beasiswa Effort &amp; Vokasi</h1>
   </div>
 </header>
 
@@ -153,6 +164,29 @@
     <footer>Absen hanya satu kali per sesi</footer>
   </div>
 
+  <!-- ===== EVALUASI PESERTA ===== -->
+  <div id="viewEval" class="hidden">
+    <section class="card" id="evForm">
+      <div class="step"><b>1</b><h2>Data diri &amp; sesi</h2></div>
+      <label for="eSesi">Pembinaan yang dievaluasi</label><select id="eSesi"><option value="">Memuat…</option></select>
+      <label for="eNim">NIM</label><input id="eNim" autocomplete="off" autocapitalize="characters">
+      <label for="eNama">Nama lengkap</label><input id="eNama" autocomplete="name">
+      <label for="eJur">Jurusan</label><input id="eJur">
+      <label for="eUniv">Universitas / Perguruan Tinggi</label>
+      <select id="eUniv"><option value="">Pilih kampus…</option><option>Universitas Lambung Mangkurat</option><option>Universitas Islam Negeri Antasari</option><option>Poltekkes Kemenkes Banjarmasin</option><option>Politeknik Negeri Tanah Laut</option></select>
+      <div class="hint">Evaluasi ini tidak anonim: nama dan NIM tercatat.</div>
+    </section>
+    <section class="card" id="evRate"><div class="step"><b>2</b><h2>Penilaian</h2></div><div id="eRates"></div></section>
+    <section class="card"><div class="step"><b>3</b><h2>Masukan</h2></div>
+      <label for="eBerman">Hal yang paling bermanfaat</label><textarea id="eBerman"></textarea>
+      <label for="eSaran">Saran perbaikan</label><textarea id="eSaran"></textarea>
+      <label for="eUsul">Usulan topik pembinaan berikutnya</label><textarea id="eUsul"></textarea>
+      <div style="margin-top:14px"><button class="btn-pri" id="eSubmit">Kirim evaluasi</button></div>
+      <div id="eMsg"></div>
+    </section>
+    <section class="card success hidden" id="eOk"><div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div><h2 style="margin:0 0 6px">Terima kasih!</h2><div class="stat">Evaluasi kamu sudah tercatat.</div></section>
+  </div>
+
   <!-- ===== ADMIN ===== -->
   <div id="viewAdmin" class="hidden">
     <section class="card" id="adLogin">
@@ -181,6 +215,7 @@
           <button class="btn-sec" id="btnHere">Pakai lokasi saya sekarang</button>
         </div>
         <label for="aRadius">Radius valid (meter)</label><input id="aRadius" type="number" value="150" min="20" max="2000">
+        <label class="chk"><input type="checkbox" id="aArsip"> Simpan sebagai sesi lampau (tanpa membuka absen)</label>
         <div style="margin-top:14px" class="row2">
           <button class="btn-pri" id="btnSave">Simpan &amp; buka absen</button>
           <button class="btn-ghost" id="btnClose">Tutup absen</button>
@@ -191,6 +226,27 @@
         <div class="step"><b>B</b><h2>Sudah absen di sesi ini</h2></div>
         <div id="adRekap" class="stat">—</div>
         <div style="margin-top:10px"><button class="btn-ghost" id="btnRefresh">Muat ulang</button></div>
+      </section>
+      <section class="card">
+        <div class="step"><b>C</b><h2>Evaluasi panitia (EFL)</h2></div>
+        <label for="pSesi">Sesi pembinaan</label><select id="pSesi"></select>
+        <label for="pNama">Nama panitia</label><input id="pNama">
+        <label for="pDiv">Divisi</label>
+        <select id="pDiv"><option>BPH</option><option>Divisi Acara &amp; Operasional</option><option>Divisi Humas &amp; Media</option><option>Divisi Pembinaan Anggota</option></select>
+        <div id="pRates"></div>
+        <label for="pBaik">Yang sudah berjalan baik</label><textarea id="pBaik"></textarea>
+        <label for="pKendala">Kendala</label><textarea id="pKendala"></textarea>
+        <label for="pRek">Rekomendasi perbaikan</label><textarea id="pRek"></textarea>
+        <div style="margin-top:14px"><button class="btn-pri" id="pSubmit">Kirim evaluasi panitia</button></div>
+        <div id="pMsg"></div>
+      </section>
+      <section class="card">
+        <div class="step"><b>D</b><h2>Rekap evaluasi</h2></div>
+        <label for="rSesi">Sesi</label><select id="rSesi"></select>
+        <div style="margin-top:10px"><button class="btn-sec" id="rLoad">Tampilkan rekap</button></div>
+        <div id="rOut" style="margin-top:12px"></div>
+        <label for="rLink">Link evaluasi untuk peserta</label>
+        <input id="rLink" readonly onclick="this.select()">
       </section>
     </div>
     <footer><a href="#">← Kembali ke halaman absen</a></footer>
@@ -218,9 +274,12 @@ function dist(a,b,c,d){ const R=6371000,k=Math.PI/180,x=(c-a)*k,y=(d-b)*k;
 
 /* ---------- Routing ---------- */
 function route(){
-  const admin = location.hash === '#admin';
+  const h = location.hash, admin = h === '#admin', ev = h === '#evaluasi';
   $('#viewAdmin').classList.toggle('hidden', !admin);
-  $('#viewPeserta').classList.toggle('hidden', admin);
+  $('#viewEval').classList.toggle('hidden', !ev);
+  $('#viewPeserta').classList.toggle('hidden', admin || ev);
+  $('#heroTitle').innerHTML = ev ? 'Evaluasi Pembinaan<br>Beasiswa Effort &amp; Vokasi' : 'Absen Pembinaan<br>Beasiswa Effort &amp; Vokasi';
+  if(ev) initEval();
 }
 addEventListener('hashchange', route); route();
 
@@ -388,21 +447,78 @@ function renderAdmin(r){
 $('#btnLogin').addEventListener('click', async ()=>{
   st.pin=$('#pin').value; const b=$('#btnLogin'); b.disabled=true; msg('#adMsg0','');
   try{ const r=await apiPost({action:'admin_login',pin:st.pin}); if(!r.ok) msg('#adMsg0',r.error||'Gagal');
-    else{ $('#adLogin').classList.add('hidden'); $('#adPanel').classList.remove('hidden'); renderAdmin(r);} }
+    else{ $('#adLogin').classList.add('hidden'); $('#adPanel').classList.remove('hidden'); renderAdmin(r); loadAdminSessions();} }
   catch(e){ msg('#adMsg0','Koneksi bermasalah.'); }
   b.disabled=false;
 });
 $('#btnRefresh').addEventListener('click', async ()=>{ const r=await apiPost({action:'admin_login',pin:st.pin}); if(r.ok) renderAdmin(r); });
 $('#btnSave').addEventListener('click', async ()=>{
-  const b=$('#btnSave'); b.disabled=true; msg('#adMsg','');
-  try{ const r=await apiPost({action:'admin_set',pin:st.pin,materi:$('#aMateri').value.trim(),tanggal:$('#aTanggal').value,lokasi:$('#aLokasi').value.trim(),lat:$('#aLat').value,lng:$('#aLng').value,radius:$('#aRadius').value});
-    if(!r.ok) msg('#adMsg',r.error); else { msg('#adMsg','Sesi disimpan & absen dibuka.','ok'); const l=await apiPost({action:'admin_login',pin:st.pin}); renderAdmin(l);} }
+  const b=$('#btnSave'), arsip=$('#aArsip').checked; b.disabled=true; msg('#adMsg','');
+  try{ const r=await apiPost({action:'admin_set',pin:st.pin,materi:$('#aMateri').value.trim(),tanggal:$('#aTanggal').value,lokasi:$('#aLokasi').value.trim(),lat:arsip?0:$('#aLat').value,lng:arsip?0:$('#aLng').value,radius:arsip?150:$('#aRadius').value,arsip:arsip});
+    if(!r.ok) msg('#adMsg',r.error); else { msg('#adMsg',arsip?'Sesi lampau disimpan.':'Sesi disimpan & absen dibuka.','ok'); loadAdminSessions(); const l=await apiPost({action:'admin_login',pin:st.pin}); renderAdmin(l);} }
   catch(e){ msg('#adMsg','Koneksi bermasalah.'); }
   b.disabled=false;
 });
 $('#btnClose').addEventListener('click', async ()=>{
   if(!confirm('Tutup absen untuk sesi ini?')) return;
   const r=await apiPost({action:'admin_close',pin:st.pin}); if(r.ok){ msg('#adMsg','Absen ditutup.','ok'); const l=await apiPost({action:'admin_login',pin:st.pin}); renderAdmin(l);} else msg('#adMsg',r.error);
+});
+
+/* ---------- Evaluasi ---------- */
+const KP=[['materi','Materi relevan & mudah dipahami'],['pemateri','Penyampaian pemateri'],['waktu','Durasi & pengaturan waktu'],['tempat','Tempat & fasilitas'],['manfaat','Manfaat bagi diri kamu'],['panitia','Pelayanan panitia EFL']];
+const KC=[['persiapan','Persiapan acara'],['waktu','Ketepatan waktu'],['pemateri','Pemateri / narasumber'],['logistik','Logistik & konsumsi'],['antusiasme','Antusiasme peserta'],['tim','Kerja sama tim panitia']];
+function buildRates(el, list, store){
+  $(el).innerHTML = list.map(([k,q])=>`<div class="rate" data-k="${k}"><div class="q">${esc(q)}</div><div class="opts">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}</div><div class="scale"><span>Kurang</span><span>Sangat baik</span></div></div>`).join('');
+  $(el).onclick = e=>{ const b=e.target.closest('button[data-n]'); if(!b) return; const row=b.closest('.rate'); store[row.dataset.k]=+b.dataset.n;
+    row.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
+}
+const optSes = list => list.map(x=>`<option value="${esc(x.id)}">${esc(x.tanggal)} · ${esc(x.materi)}</option>`).join('');
+const evP={}, evC={}; let evInit=false;
+async function initEval(){
+  if(evInit) return; evInit=true; buildRates('#eRates',KP,evP);
+  try{ const r=await apiGet({action:'sessions'}); $('#eSesi').innerHTML='<option value="">Pilih pembinaan…</option>'+optSes(r.sessions||[]); }
+  catch(e){ $('#eSesi').innerHTML='<option value="">Gagal memuat</option>'; }
+  let t; $('#eNim').addEventListener('input',e=>{ clearTimeout(t); const v=e.target.value.trim(); if(v.length<6) return;
+    t=setTimeout(async()=>{ try{ const r=await apiGet({action:'lookup',nim:v}); const d=r.data||r; if(r.ok&&d){ if(d.nama&&!$('#eNama').value)$('#eNama').value=d.nama; if(d.jurusan&&!$('#eJur').value)$('#eJur').value=d.jurusan; if(d.univ&&!$('#eUniv').value)$('#eUniv').value=d.univ; } }catch(e){} },500); });
+}
+$('#eSubmit').addEventListener('click', async ()=>{
+  const b=$('#eSubmit'); msg('#eMsg','');
+  if(!$('#eSesi').value||!$('#eNim').value.trim()||!$('#eNama').value.trim()||!$('#eJur').value.trim()||!$('#eUniv').value) return msg('#eMsg','Lengkapi sesi dan data diri dulu.');
+  if(KP.some(([k])=>!evP[k])) return msg('#eMsg','Beri nilai 1–5 untuk semua aspek.');
+  b.disabled=true; b.textContent='Mengirim…';
+  try{ const r=await apiPost({action:'eval_peserta',sessionId:$('#eSesi').value,nim:$('#eNim').value,nama:$('#eNama').value,jurusan:$('#eJur').value,univ:$('#eUniv').value,skor:evP,bermanfaat:$('#eBerman').value,saran:$('#eSaran').value,usulan:$('#eUsul').value});
+    if(!r.ok){ msg('#eMsg',r.error||'Gagal mengirim.'); }
+    else{ ['#evForm','#evRate'].forEach(x=>$(x).classList.add('hidden')); b.closest('section').classList.add('hidden'); $('#eOk').classList.remove('hidden'); window.scrollTo(0,0); }
+  }catch(e){ msg('#eMsg','Koneksi bermasalah. Coba lagi.'); }
+  b.disabled=false; b.textContent='Kirim evaluasi';
+});
+
+/* Admin: evaluasi panitia & rekap */
+async function loadAdminSessions(){
+  try{ const r=await apiGet({action:'sessions'}); const o=optSes(r.sessions||[]); $('#pSesi').innerHTML=o; $('#rSesi').innerHTML=o; }catch(e){}
+  $('#rLink').value=location.origin+location.pathname+'#evaluasi';
+  if(!$('#pRates').children.length) buildRates('#pRates',KC,evC);
+}
+$('#pSubmit').addEventListener('click', async ()=>{
+  const b=$('#pSubmit'); msg('#pMsg','');
+  if(!$('#pNama').value.trim()) return msg('#pMsg','Isi nama panitia.');
+  if(KC.some(([k])=>!evC[k])) return msg('#pMsg','Beri nilai 1–5 untuk semua aspek.');
+  b.disabled=true;
+  try{ const r=await apiPost({action:'eval_panitia',pin:st.pin,sessionId:$('#pSesi').value,nama:$('#pNama').value,divisi:$('#pDiv').value,skor:evC,baik:$('#pBaik').value,kendala:$('#pKendala').value,rekomendasi:$('#pRek').value});
+    if(!r.ok) msg('#pMsg',r.error||'Gagal.'); else { msg('#pMsg','Evaluasi panitia tersimpan.','ok'); ['pNama','pBaik','pKendala','pRek'].forEach(i=>$('#'+i).value=''); for(const k in evC) delete evC[k]; $('#pRates').querySelectorAll('button.on').forEach(x=>x.classList.remove('on')); } }
+  catch(e){ msg('#pMsg','Koneksi bermasalah.'); }
+  b.disabled=false;
+});
+const avgBars = (krit,rata)=>krit.map((k,i)=>{ const q=(KP.concat(KC).find(x=>x[0]===k)||[k,k])[1]; const v=rata[i]; return `<div style="margin-top:8px;font-size:13px"><div style="display:flex;justify-content:space-between"><span>${esc(q)}</span><b>${v==null||v===''?'–':(+v).toFixed(2)}</b></div><div class="bar"><i style="width:${(+v||0)*20}%"></i></div></div>`; }).join('');
+$('#rLoad').addEventListener('click', async ()=>{
+  const out=$('#rOut'); out.innerHTML='<div class="stat">Memuat…</div>';
+  try{ const r=await apiPost({action:'admin_eval_rekap',pin:st.pin,sessionId:$('#rSesi').value});
+    if(!r.ok){ out.innerHTML=`<div class="msg err">${esc(r.error||'Gagal')}</div>`; return; }
+    const blk=(t,d,kom)=>`<div style="margin-top:14px"><div class="lbl">${t} · ${d.n} respon · rata-rata <b>${d.total==null||d.total===''?'–':(+d.total).toFixed(2)}</b></div>${avgBars(d.krit,d.rata)}${kom}</div>`;
+    const kp=r.peserta.komentar.map(c=>`<div class="cm"><b>${esc(c.nama)} (${esc(c.nim)})</b>${c.bermanfaat?'Bermanfaat: '+esc(c.bermanfaat)+'<br>':''}${c.saran?'Saran: '+esc(c.saran)+'<br>':''}${c.usulan?'Usulan: '+esc(c.usulan):''}</div>`).join('');
+    const kc=r.panitia.komentar.map(c=>`<div class="cm"><b>${esc(c.nama)} · ${esc(c.divisi)}</b>${c.baik?'Baik: '+esc(c.baik)+'<br>':''}${c.kendala?'Kendala: '+esc(c.kendala)+'<br>':''}${c.rekomendasi?'Rekomendasi: '+esc(c.rekomendasi):''}</div>`).join('');
+    out.innerHTML=`<div class="stat"><b>${esc(r.sesi.materi)}</b> · hadir (absen): <b>${r.hadir}</b></div>`+blk('Peserta',r.peserta,kp)+blk('Panitia',r.panitia,kc);
+  }catch(e){ out.innerHTML='<div class="msg err">Koneksi bermasalah.</div>'; }
 });
 
 loadSession();
