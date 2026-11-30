@@ -239,8 +239,8 @@ function showChangePw(forced){
 
 /* ================= SHELL ================= */
 function tabsFor(){
-  if(S.isStaff){ const t=[['ringkasan','Ringkasan'],['sesi','Sesi'],['mhs','Mahasiswa'],['izin','Izin'],['evaluasi','Evaluasi'],['bahan','Bahan ajar'],['sertadm','Sertifikat'],['dunia','Dunia EFL']]; if(S.isSuper) t.push(['admin','Admin & Log']); return t; }
-  const t=[['dunia','Dunia EFL'],['beranda','Beranda'],['kehadiran','Kehadiran'],['izinku','Izin'],['evalku','Evaluasi'],['bahan','Bahan ajar'],['sertku','Sertifikat'],['profil','Profil']];
+  if(S.isStaff){ const t=[['ringkasan','Ringkasan'],['sesi','Sesi'],['mhs','Mahasiswa'],['izin','Izin'],['evaluasi','Evaluasi'],['bahan','Bahan ajar'],['sertadm','Sertifikat'],['dunia','EFL World']]; if(S.isSuper) t.push(['admin','Admin & Log']); return t; }
+  const t=[['dunia','EFL World'],['beranda','Beranda'],['kehadiran','Kehadiran'],['izinku','Izin'],['evalku','Evaluasi'],['sertku','Sertifikat'],['profil','Profil']];
   if(S.isPengurus) t.push(['panitia','Panitia']); return t;
 }
 async function openApp(){
@@ -348,7 +348,7 @@ VIEWS.beranda=el=>{
       <div style="flex:1"><div style="font-weight:800;font-size:18px">${e(me.nama)}</div>
       <div class="mute small">${e(me.jurusan||'')} · ${e(me.kampus||'')} · Gen ${e(me.angkatan||'-')}</div>
       ${S.isPengurus||me.peran==='Pengurus EFL'?`<div style="margin-top:6px">${crestTag()}</div>`:''}</div></div></div>`;
-  html+=`<div class="card row" style="justify-content:space-between"><div><b>Dunia EFL</b><div class="mute small">Jalan-jalan, ngobrol dengan sesama penerima beasiswa, absen di Aula, ambil bahan ajar di Perpustakaan.</div></div><button class="btn" data-go="dunia">Masuk</button></div>`;
+  html+=`<div class="card row" style="justify-content:space-between"><div><b>EFL World</b><div class="mute small">Jalan-jalan, ngobrol dengan sesama penerima beasiswa, absen di Aula, ambil bahan ajar di Perpustakaan.</div></div><button class="btn" data-go="dunia">Masuk</button></div>`;
   akt.forEach(s=>{
     const z=izinDi(s.id);
     html+=`<div class="card" style="border-color:var(--pri)"><div class="row" style="justify-content:space-between"><span class="lbl">Sesi hari ini</span>${sesiChip(s)}</div>
@@ -865,6 +865,7 @@ VIEWS.admin=async el=>{
 
 /* ================= BAHAN AJAR ================= */
 VIEWS.bahan=el=>{
+  if(!S.isStaff){ go('dunia'); return; }
   const D=S.data;
   const bySesi={}; D.bahan.forEach(b=>{const k=b.sesi_id||'_umum';(bySesi[k]=bySesi[k]||[]).push(b);});
   const keys=Object.keys(bySesi).sort((a,b)=>{const sa=sesiById(a),sb2=sesiById(b);return (sb2?sb2.tanggal:'0')<(sa?sa.tanggal:'0')?-1:1;});
@@ -994,7 +995,7 @@ async function showVerif(kode){
 }
 
 /* ================= DUNIA EFL (2D) ================= */
-VIEWS.dunia=el=>{ el.innerHTML='<div class="loading">Menyiapkan Dunia EFL…</div>'; Dunia.open(); };
+VIEWS.dunia=el=>{ el.innerHTML='<div class="loading">Menyiapkan EFL World…</div>'; Dunia.open(); };
 const Dunia=(()=>{
   const WW=1800, WH=1240, SPEED=190, NEAR=480;
   const SKIN=['#f2d0b1','#e0ac84','#c68a5e','#8d5a3b'], HAIRC=['#1d1a18','#4a2f1d','#7b4a24','#b8b2a7'], SHIRT=['#0f5b45','#2f6fb3','#c2402f','#e8a13a','#6b4ea8','#2a2f36'];
@@ -1174,7 +1175,7 @@ const Dunia=(()=>{
       const nx=sesiTerbuka().sort((a,b)=>a.tanggal<b.tanggal?-1:1)[0];
       return panel('Aula Pembinaan',nx?`<p>Sesi berikutnya: <b>${e(nx.materi)}</b><br><span class="mute small">${tglFmt(nx.tanggal)} · ${e(nx.lokasi||'')}</span></p><p class="small mute">Absen dibuka panitia saat acara dimulai. Kembali ke Aula ini pada hari H.</p>`:'<p class="mute">Belum ada sesi terjadwal. Pantau papan pengumuman.</p>');
     }
-    if(z.k==='perpus'){ const L=D.bahan.slice(0,20); return panel('Perpustakaan',L.length?`<div class="list">${L.map(b=>{const s=sesiById(b.sesi_id);return `<div class="it"><div class="t"><b>${e(b.judul)}</b><div class="small mute">${s?e(s.materi):'Umum'}</div></div><button class="btn2 sm" data-dl="${b.id}">${b.url&&!b.file_path?'Buka':'Unduh'}</button></div>`;}).join('')}</div>`:'<p class="mute">Rak masih kosong. Bahan ajar akan muncul setelah panitia mengunggahnya.</p>',
+    if(z.k==='perpus'){ const L=D.bahan; return panel('Perpustakaan',L.length?`<div class="list">${L.map(b=>{const s=sesiById(b.sesi_id);return `<div class="it"><div class="t"><b>${e(b.judul)}</b><div class="small mute">${s?e(s.materi):'Umum'}</div></div><button class="btn2 sm" data-dl="${b.id}">${b.url&&!b.file_path?'Buka':'Unduh'}</button></div>`;}).join('')}</div>`:'<p class="mute">Rak masih kosong. Bahan ajar akan muncul setelah panitia mengunggahnya.</p>',
       el=>$$('[data-dl]',el).forEach(b=>b.onclick=()=>bahanOpen(D.bahan.find(x=>String(x.id)===b.dataset.dl)))); }
     if(z.k==='loket'){ if(!S.isMhs) return panel('Loket Sertifikat',`<p>${D.sert.length} sertifikat sudah terbit.</p><button class="btn full" id="pGo">Kelola sertifikat</button>`,el=>$('#pGo',el).onclick=()=>{closeLayer();close();go('sertadm');});
       const hs=D.sesi.filter(s=>s.selesai&&D.myAbsen.some(a=>a.sesi_id===s.id));
@@ -1191,13 +1192,13 @@ const Dunia=(()=>{
   function editor(first){
     const cur={...{skin:SKIN[0],hairc:HAIRC[0],shirt:SHIRT[0],hair:0},...(S.prof.avatar||{})};
     const sw=(arr,k)=>arr.map(c=>`<button type="button" data-${k}="${c}" aria-label="${c}" style="width:38px;height:38px;border-radius:50%;background:${c};border:3px solid ${cur[k]===c?'#14202b':'#fff'};padding:0;box-shadow:0 0 0 1px #e2ddd2"></button>`).join('');
-    openModal(`<h3>${first?'Buat avatarmu':'Ubah avatar'}</h3><p class="small mute" style="margin-top:0">Avatar ini terlihat oleh teman-teman di Dunia EFL.</p>
+    openModal(`<h3>${first?'Buat avatarmu':'Ubah avatar'}</h3><p class="small mute" style="margin-top:0">Avatar ini terlihat oleh teman-teman di EFL World.</p>
       <canvas id="avPrev" width="160" height="160" style="display:block;margin:6px auto;background:#86b872;border-radius:14px"></canvas>
       <label>Warna kulit</label><div class="row">${sw(SKIN,'skin')}</div>
       <label>Gaya rambut</label><div class="row">${HAIR.map((h,i)=>`<button type="button" class="${cur.hair===i?'btn':'btn3'} sm" data-hair="${i}">${h}</button>`).join('')}</div>
       <label>Warna rambut / hijab</label><div class="row">${sw(HAIRC,'hairc')}</div>
       <label>Warna baju</label><div class="row">${sw(SHIRT,'shirt')}</div>
-      <button class="btn full" style="margin-top:16px" id="avSave">${first?'Masuk Dunia EFL':'Simpan'}</button>${first?'<button class="btn3 full" style="margin-top:8px" id="avBack">Nanti saja</button>':''}`);
+      <button class="btn full" style="margin-top:16px" id="avSave">${first?'Masuk EFL World':'Simpan'}</button>${first?'<button class="btn3 full" style="margin-top:8px" id="avBack">Nanti saja</button>':''}`);
     if(!first) $('#scrim').onclick=null;
     const prev=()=>{const c=$('#avPrev'),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,160,160);x.setTransform(1.8,0,0,1.8,0,0);drawPlayer(x,{x:44,y:68,dir:1,avatar:cur,nama:S.prof.display_name.split(' ')[0],peran:S.isPengurus&&!S.isStaff?'Pengurus EFL':S.isStaff?'Panitia':''},0,true);};
     const bind=()=>{
@@ -1214,12 +1215,12 @@ const Dunia=(()=>{
   function tutorial(){
     const t=isTouch();
     const steps=[
-      ['Selamat datang di Dunia EFL','Ini kota kecil milik penerima beasiswa. Kamu bisa melihat teman lain yang sedang online, menyapa mereka, dan mengurus keperluan pembinaan dari gedung-gedung di sini.'],
+      ['Selamat datang di EFL World','Ini kota kecil milik penerima beasiswa. Kamu bisa melihat teman lain yang sedang online, menyapa mereka, dan mengurus keperluan pembinaan dari gedung-gedung di sini.'],
       ['Cara bergerak',t?'Geser lingkaran joystick di kiri bawah layar untuk berjalan ke segala arah.':'Pakai tombol W A S D atau panah keyboard untuk berjalan.'],
       ['Masuk gedung',(t?'Dekati pintu gedung sampai muncul tombol kuning, lalu ketuk.':'Dekati pintu gedung sampai muncul tombol kuning, lalu tekan E atau Enter.')+' Aula untuk absen, Perpustakaan untuk bahan ajar, Loket untuk sertifikat, Kantor Administrasi untuk izin.'],
       ['Ngobrol',(t?'Ketik di kolom chat kanan bawah.':'Tekan T untuk langsung mengetik di kolom chat.')+' Pesanmu muncul sebagai balon di atas kepala, dan masuk ke catatan chat teman yang berada di dekatmu.'],
       ['Lencana','Teman dengan lencana hijau-emas di atas kepala adalah Pengurus EFL. Label PANITIA menandai admin. Jangan ragu menyapa mereka.']];
-    let i=0; const draw=()=>{ const [h,p]=steps[i]; openModal(`<div class="tut"><div class="num">Dunia EFL · ${i+1} dari ${steps.length}</div><h3>${e(h)}</h3><p>${e(p)}</p><div class="dots">${steps.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><div class="row2">${i?'<button class="btn3" id="tPrev">Sebelumnya</button>':'<button class="btn3" id="tSkip">Lewati</button>'}<button class="btn" id="tNext">${i===steps.length-1?'Ayo jalan':'Lanjut'}</button></div></div>`);
+    let i=0; const draw=()=>{ const [h,p]=steps[i]; openModal(`<div class="tut"><div class="num">EFL World · ${i+1} dari ${steps.length}</div><h3>${e(h)}</h3><p>${e(p)}</p><div class="dots">${steps.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><div class="row2">${i?'<button class="btn3" id="tPrev">Sebelumnya</button>':'<button class="btn3" id="tSkip">Lewati</button>'}<button class="btn" id="tNext">${i===steps.length-1?'Ayo jalan':'Lanjut'}</button></div></div>`);
       $('#scrim').onclick=null; if($('#tPrev')) $('#tPrev').onclick=()=>{i--;draw();}; if($('#tSkip')) $('#tSkip').onclick=fin; $('#tNext').onclick=()=>{if(i<steps.length-1){i++;draw();}else fin();}; };
     const fin=()=>{ closeLayer(); try{localStorage.setItem('efl_dunia_tut_v1_'+S.uid,'1');}catch(_){} }; draw();
   }
@@ -1240,14 +1241,15 @@ function tutSteps(){
     ['Ringkasan','Tab Ringkasan menampilkan angka penting dan daftar "Perlu tindakan": izin yang menunggu, foto yang perlu diverifikasi, dan mahasiswa berisiko.'],
     ['Sesi','Buat sesi lebih awal agar mahasiswa bisa mengajukan izin. Tekan "Buka absen" saat acara mulai, lalu "Tutup absen" setelah selesai. Status kehadiran baru dihitung setelah sesi ditutup.'],
     ['Izin','Periksa surat izin: harus ber-kop universitas dan bertanda tangan Wakil Rektor bidang Kemahasiswaan. Penolakan wajib disertai catatan.'],
+    ['Bahan ajar & sertifikat','Unggah materi di tab Bahan ajar. Mahasiswa hanya bisa mengunduhnya dari Perpustakaan di EFL World. Sertifikat terbit otomatis untuk peserta yang hadir setelah sesi ditutup; atur nama penanda tangan di tab Sertifikat.'],
     ['Mahasiswa','Klik nama untuk mengubah data, mengisi IPK, memverifikasi pas foto, membuat akun, atau mereset password.'+(S.isSuper?' Sebagai Super Admin, kamu juga bisa menambah dan mencabut admin di tab "Admin & Log".':'')]];
   const s=[
     ['Halo, '+S.prof.display_name.split(' ')[0]+'!','Ini Portal EFL. Absen, izin, evaluasi, dan data dirimu sekarang ada di satu tempat.'],
     ['Beranda','Lihat status kehadiranmu di sini. 1x tidak hadir tanpa keterangan = Peringatan. 2x = diproses untuk dikeluarkan dari beasiswa. IPK di bawah 3,00 juga mendapat peringatan.'],
     ['Absen','Tombol "Absen sekarang" muncul di Beranda saat sesi dibuka. Kamu harus berada di lokasi acara, lalu ambil selfie.'+(t?' Saat diminta, ketuk "Izinkan" untuk lokasi dan kamera.':' Lebih mudah absen dari HP, karena GPS laptop sering kurang akurat.')],
     ['Izin','Berhalangan atau akan datang terlambat? Ajukan dari tab Izin sebelum acara, lengkap dengan surat resmi ber-kop universitas dan tanda tangan Wakil Rektor bidang Kemahasiswaan.'],
-    ['Evaluasi, bahan ajar, sertifikat','Setelah hadir, isi evaluasi sesi. Bahan ajar bisa diunduh di tab Bahan ajar, dan sertifikat per sesi bisa diunduh setelah sesi ditutup panitia.'],
-    ['Dunia EFL','Tab Dunia EFL adalah dunia virtual 2D. Buat avatarmu, jalan-jalan, ngobrol dengan teman yang ada di dekatmu, dan masuk ke gedung: Aula untuk absen, Perpustakaan untuk bahan ajar, Loket untuk sertifikat.']];
+    ['Evaluasi, bahan ajar, sertifikat','Setelah hadir, isi evaluasi sesi. Bahan ajar hanya bisa diunduh dari Perpustakaan di EFL World, dan sertifikat per sesi bisa diunduh setelah sesi ditutup panitia.'],
+    ['EFL World','Tab EFL World adalah dunia virtual 2D. Buat avatarmu, jalan-jalan, ngobrol dengan teman yang ada di dekatmu, dan masuk ke gedung: Aula untuk absen, Perpustakaan untuk bahan ajar, Loket untuk sertifikat.']];
   if(S.isPengurus) s.push(['Kamu Pengurus EFL','Tab "Panitia" khusus untukmu: pantau kehadiran peserta, lihat surat izin, dan isi evaluasi panitia setelah acara. Lencana pengurus juga tampil di profilmu.']);
   s.push(['Tips perangkat',t?'Tambahkan portal ini ke layar utama lewat menu browser ("Tambahkan ke Layar Utama") supaya mudah dibuka saat acara.':'Simpan alamat portal ini sebagai bookmark. Saat acara, buka portal di HP untuk absen.']);
   return s;
