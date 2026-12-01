@@ -739,7 +739,7 @@ function mhsDrawer(id){
     <div class="row2"><div><label for="f_status">Status</label><select id="f_status">${STATUS_MHS.map(s=>`<option ${m.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
       <div><label for="f_wajib">Wajib pembinaan</label><select id="f_wajib"><option value="1" ${d.wajib?'selected':''}>Ya</option><option value="0" ${!d.wajib?'selected':''}>Tidak</option></select></div></div>
     <div class="row2">${f('ipk','IPK',d.ipk,'number')}${f('semester_ipk','Semester IPK',d.semester_ipk)}</div>
-    <div class="row2">${f('wajib_sejak','Wajib sejak',d.wajib_sejak,'date')}<div><label for="f_peran">Peran</label><select id="f_peran"><option value="">-</option><option ${m.peran==='Pengurus EFL'?'selected':''}>Pengurus EFL</option></select></div></div>
+    <div class="row2">${f('wajib_sejak','Wajib sejak',d.wajib_sejak,'date')}<div><label for="f_peran">Peran</label><select id="f_peran"><option value="">-</option><option ${m.peran==='Pengurus EFL'?'selected':''}>Pengurus EFL</option><option ${m.peran==='Visitor'?'selected':''}>Visitor</option></select></div></div>
     <label for="f_catatan">Catatan</label><textarea id="f_catatan">${e(d.catatan||'')}</textarea>
     <button class="btn full" style="margin-top:14px" id="mSave">${id?'Simpan perubahan':'Tambah mahasiswa'}</button><div id="mMsg"></div>
     ${id?`<div class="card" style="margin-top:16px"><h3>Akun login</h3>${acc?`<p class="small" style="margin-top:0">Username: <b>${e(acc.username)}</b> · ${acc.must_change_pw?'belum ganti password awal':'aktif'}</p><button class="btn3 full" id="aReset">Reset password</button>`:`<p class="small mute" style="margin-top:0">Belum punya akun. NIM dipakai sebagai username.</p><button class="btn2 full" id="aNew">Buat akun</button>`}<div id="aMsg"></div></div>`:''}`);
@@ -1127,8 +1127,8 @@ function drawAura(x,k,t,behind){
 
 /* ================= EFL WORLD ================= */
 VIEWS.dunia=el=>{ el.innerHTML='<div class="loading">Membuka EFL World…</div>'; Dunia.open(); };
-const STATUS_STYLE={GM:{bg:'#1c1f24',fg:'#f2c418',t:'GM'},Arutmin:{bg:'#0f5b45',fg:'#fff',t:'ARUTMIN'},Pengurus:{bg:'#e8a13a',fg:'#14202b',t:'PENGURUS'},Alumni:{bg:'#4b5563',fg:'#fff',t:'ALUMNI'}};
-function myStatus(){ return S.isSuper?'GM':S.isStaff?'Arutmin':S.isPengurus?'Pengurus':S.isAlumni?'Alumni':''; }
+const STATUS_STYLE={GM:{bg:'#1c1f24',fg:'#f2c418',t:'GM'},Arutmin:{bg:'#0f5b45',fg:'#fff',t:'ARUTMIN'},Pengurus:{bg:'#e8a13a',fg:'#14202b',t:'PENGURUS'},Alumni:{bg:'#4b5563',fg:'#fff',t:'ALUMNI'},Penyusup:{bg:'#c2402f',fg:'#fff',t:'PENYUSUP'}};
+function myStatus(){ return S.isSuper?'GM':S.isStaff?'Arutmin':S.isPengurus?'Pengurus':((S.data||{}).me||{}).peran==='Visitor'?'Penyusup':S.isAlumni?'Alumni':''; }
 function myUnlocks(){ const u=new Set(S.myTitles||[]); if(S.isPengurus) u.add('pengurus'); if(S.isSuper) u.add('gm'); if(S.isAlumni) u.add('alumni'); return u; }
 
 /* ================= PIXEL-ART UTIL ================= */
