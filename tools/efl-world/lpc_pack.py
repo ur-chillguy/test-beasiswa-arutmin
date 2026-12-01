@@ -2,7 +2,7 @@ import json,os,sys
 from PIL import Image
 sys.path.insert(0,'/home/claude/build'); from make_custom import slick, aviator
 R=json.load(open('lpc_resolved.json')); ROOT='/home/claude/ref/lpc/'
-OUT='/home/claude/test-beasiswa-arutmin/portal/assets/lpc/'; os.makedirs(OUT,exist_ok=True)
+OUT='/home/claude/eflportal/assets/lpc/'; os.makedirs(OUT,exist_ok=True)
 ANIMS={'e':'emote','s':'sit','c':'spellcast','h':'halfslash','u':'hurt'}
 SKIP={'hair_slick_base','hair_slick_top','hair_slick_top2','hair_slick_top3','hacc_aviator_src'}
 FILES=set(l.strip() for l in open('/tmp/lpcfiles.txt'))
