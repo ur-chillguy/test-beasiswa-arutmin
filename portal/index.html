@@ -189,8 +189,9 @@ function showLogin(err){
       <input id="lp" type="password" autocomplete="current-password" required>
       <button class="btn full" style="margin-top:16px" id="bLogin">Masuk</button>
       <div id="lMsg">${err?`<div class="msg err">${e(err)}</div>`:''}</div>
-      <p class="hint" style="margin-top:14px">Login pertama memakai password awal dari panitia. Lupa password? Hubungi panitia untuk reset.</p>
+      <p class="hint" style="margin-top:14px">Pertama kali masuk? <a href="#" id="aAkt">Aktifkan akunmu</a> dengan NIM dan nama, lalu buat password sendiri. Lupa password? Hubungi panitia untuk reset.</p>
     </form></div>`;
+  $('#aAkt').onclick=ev=>{ ev.preventDefault(); showAktivasi(); };
   $('#fLogin').onsubmit=async ev=>{ev.preventDefault();
     const u=$('#lu').value.trim().toLowerCase().replace(/\s+/g,''), p=$('#lp').value;
     if(!u||!p){ $('#lMsg').innerHTML='<div class="msg err">Isi NIM/username dan password.</div>'; return; }
@@ -198,6 +199,40 @@ function showLogin(err){
     const {data,error}=await sb.auth.signInWithPassword({email:u+DOMAIN,password:p});
     if(error){ b.disabled=false; b.textContent='Masuk'; $('#lMsg').innerHTML=`<div class="msg err">${e(errText(error))}</div>`; return; }
     try{ await boot(data.user); }catch(err){ showLogin(errText(err)); }
+  };
+}
+function showAktivasi(){
+  closeLayer();
+  $('#app').innerHTML=`<div class="auth">
+    <div class="logo">${CREST.replace('<svg','<svg width="52" height="52"')}<div><h1>Aktifkan akun</h1><p>Sekali saja, untuk login pertama</p></div></div>
+    <form class="card" id="fAkt" novalidate>
+      <label for="kn">NIM</label>
+      <input id="kn" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required>
+      <label for="km">Nama lengkap</label>
+      <input id="km" autocomplete="name" required>
+      <p class="hint" style="margin:4px 0 0">Tulis sesuai data beasiswa. Nama depan saja juga boleh.</p>
+      <label for="kp">Buat password</label>
+      <input id="kp" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="kp2">Ulangi password</label>
+      <input id="kp2" type="password" autocomplete="new-password" required>
+      <p class="hint" style="margin:4px 0 0">Minimal 8 karakter. Simpan baik-baik, password ini dipakai untuk login berikutnya.</p>
+      <button class="btn full" style="margin-top:16px" id="bAkt">Aktifkan & masuk</button>
+      <div id="kMsg"></div>
+      <p class="hint" style="margin-top:14px"><a href="#" id="aBack">Kembali ke halaman masuk</a></p>
+    </form></div>`;
+  $('#aBack').onclick=ev=>{ ev.preventDefault(); showLogin(); };
+  const msg=t=>{ $('#kMsg').innerHTML=`<div class="msg err">${e(t)}</div>`; };
+  $('#fAkt').onsubmit=async ev=>{ ev.preventDefault();
+    const nim=$('#kn').value.trim(), nama=$('#km').value.trim(), p=$('#kp').value, p2=$('#kp2').value;
+    if(!nim||!nama) return msg('Isi NIM dan nama.');
+    if(p.length<8) return msg('Password minimal 8 karakter.');
+    if(p!==p2) return msg('Kedua password belum sama.');
+    const b=$('#bAkt'); b.disabled=true; b.innerHTML='<span class="spin"></span> Mengaktifkan…';
+    const {data,error}=await sb.rpc('aktifkan_akun',{p_nim:nim,p_nama:nama,p_password:p});
+    if(error||!data||!data.ok){ b.disabled=false; b.textContent='Aktifkan & masuk'; return msg(error?errText(error):data&&data.msg||'Aktivasi gagal. Coba lagi.'); }
+    const r=await sb.auth.signInWithPassword({email:data.username+DOMAIN,password:p});
+    if(r.error){ showLogin('Akun aktif. Silakan masuk dengan NIM dan password barumu.'); return; }
+    try{ await boot(r.data.user); toast('Akun aktif. Selamat datang, '+String(data.nama||'').split(' ')[0]+'!'); }catch(err){ showLogin(errText(err)); }
   };
 }
 async function logout(){ Dunia.close(); await sb.auth.signOut(); S.data={}; S.tab=null; showLogin(); }
