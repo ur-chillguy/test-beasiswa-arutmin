@@ -8,6 +8,7 @@ tiles=[("LPC City Outside","Reemax; Lanea Zimmerman (Sharm), Tuomo Untinen, Hypt
 ("Liberated Pixel Cup (LPC) Base Assets","Lanea Zimmerman (Sharm), Stephen Challener (Redshrike), dkk.","CC-BY-SA 3.0 / GPL 3.0","https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles","Rumput, bunga, kanopi pohon"),
 ("LPC Modern Streets","Faufilage","CC0","https://opengameart.org/content/lpc-modern-streets","Trotoar, aspal, retakan jalan"),
 ("LPC Modern Car Additions","Blue Moon Bear; berdasar karya Skorpio dan Baŝto","CC-BY-SA 3.0 / GPL 3.0","https://opengameart.org/content/lpc-modern-car-additions","Mobil (diperkecil, warna diolah ulang oleh proyek Cuarentena)"),
+("Pixel Asset Workshop — Frontier Outpost","daetz-coder","CC0","https://github.com/daetz-coder/pixel-asset-workshop","Efek debu saat dipukul"),
 ("LPC Revised: The Office","Eliza Wyatt, Lanea Zimmerman (Sharm)","CC-BY-SA 3.0 / OGA-BY 3.0","https://opengameart.org/content/lpc-revised-the-office","Tempat sampah")]
 trows=''.join('<tr><td><b>%s</b><div class="m">%s</div></td><td>%s</td><td>%s</td><td>%s</td></tr>'%(html.escape(a),html.escape(e),html.escape(b),html.escape(c),link(d)) for a,b,c,d,e in tiles)
 page=open('kredit_tpl.html').read().replace('{TROWS}',trows).replace('{ROWS}',''.join(li(c) for c in rows))

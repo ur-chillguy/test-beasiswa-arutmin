@@ -190,6 +190,7 @@ for n in ['car_red_h','car_blue_h','car_taxi_h','car_green_h','car_police_h']:
             r,g,bb,a=px[xx,yy]; px[xx,yy]=(r,g,bb,255 if a>110 else 0)
     sprites[n]=im
 sprites['boat']=crop(CO,(544,512,637,544))
+sprites['fx_hit']=Image.open(REF+'pixel-asset-workshop/assets/art-runs/frontier-outpost/assets/fx/ground-impact-strip.png').convert('RGBA')  # CC0
 def bench():
     im=Image.new('RGBA',(40,22)); d=ImageDraw.Draw(im)
     d.ellipse([2,16,38,21],fill=(20,30,20,70)); d.rectangle([4,12,7,19],fill=(48,52,60,255)); d.rectangle([32,12,35,19],fill=(48,52,60,255))
