@@ -1200,6 +1200,25 @@ const STATUS_STYLE={GM:{bg:'#1c1f24',fg:'#f2c418',t:'GM'},Arutmin:{bg:'#0f5b45',
 function myStatus(){ return S.isSuper?'GM':S.isStaff?'Arutmin':S.isPengurus?'Pengurus':((S.data||{}).me||{}).peran==='Visitor'?'Penyusup':S.isAlumni?'Alumni':''; }
 function myUnlocks(){ if(S.isSuper) return {has:()=>true,add(){}}; const u=new Set(S.myTitles||[]); if(S.isPengurus) u.add('pengurus'); if(S.isSuper) u.add('gm'); if(S.isAlumni) u.add('alumni'); return u; }
 
+/* ================= KOIN EFL (dihitung di server) ================= */
+const KOIN={saldo:null,milik:new Set(),kerja:new Set(),riwayat:[],toko:[],t:0};
+const fmtKoin=n=>Number(n||0).toLocaleString('id-ID');
+async function koinMuat(force){
+  if(!force&&KOIN.saldo!=null&&Date.now()-KOIN.t<20000) return KOIN;
+  const [d,t]=await Promise.all([q(sb.rpc('koin_dompet')),KOIN.toko.length&&!force?Promise.resolve(KOIN.toko):q(sb.from('toko_item').select('*').eq('aktif',true).order('urut'))]);
+  KOIN.saldo=d.saldo; KOIN.riwayat=d.riwayat||[]; KOIN.milik=new Set(d.milik||[]); KOIN.kerja=new Set(d.kerja||[]); KOIN.toko=t||[]; KOIN.t=Date.now();
+  for(const it of KOIN.toko){ const [k,v]=it.id.split(':'); const o=(AVO[k]||[]).find(z=>z.id===v); if(o){ o.shop=it.id; o.harga=it.harga; } }
+  koinTampil(); return KOIN;
+}
+function koinTampil(){ $$('[data-koin]').forEach(el=>el.textContent=KOIN.saldo==null?'…':fmtKoin(KOIN.saldo)); }
+function koinPunya(o){ return !o||!o.shop||S.isSuper||KOIN.milik.has(o.shop); }
+function koinSet(saldo,delta){ if(saldo!=null) KOIN.saldo=saldo; KOIN.t=0; koinTampil(); if(delta) toast((delta>0?'+':'')+fmtKoin(delta)+' koin'); }
+async function koinBeli(o){
+  if(KOIN.saldo==null) await koinMuat(true);
+  if(!confirm(`Beli "${o.n}" seharga ${fmtKoin(o.harga)} koin?\nSaldo kamu: ${fmtKoin(KOIN.saldo)} koin.`)) return false;
+  const r=await q(sb.rpc('toko_beli',{p_item:o.shop})); if(!r.ok){ toast(r.msg); return false; }
+  KOIN.milik.add(o.shop); koinSet(r.saldo,-o.harga); return true;
+}
 /* ================= PIXEL-ART UTIL ================= */
 const PIX_R=1/3, PIX_AVS=1.45;
 function pixelize(src,opt={}){
@@ -1265,6 +1284,7 @@ const Dunia=(()=>{
       #dunia .pill{background:#14202bf0;color:#fff;border-radius:4px;padding:8px 12px;font:600 14px 'Pixelify Sans',system-ui,sans-serif;border:2px solid #000;box-shadow:inset 0 -3px 0 #00000066,0 2px 0 #00000055;width:auto;cursor:pointer;white-space:nowrap}
       #dunia .pill:focus-visible{outline:3px solid #e8a13a}
       #dunia .sp{flex:1}
+      #dunia .coin{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:#f2c418;border:2px solid #a8641a;border-radius:50%;box-shadow:inset -2px -2px 0 #d9a520}
       #dunia .mm{border-radius:4px;border:3px solid #14202b;background:#14202b;display:block;cursor:crosshair;image-rendering:pixelated}
       #dunia .act{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:#ffd84a;color:#14202b;font:700 16px 'Pixelify Sans',system-ui,sans-serif;border-radius:4px;padding:11px 18px;border:3px solid #14202b;box-shadow:inset 0 -4px 0 #d9a520,0 3px 0 #14202b;width:auto}
       #dunia .chatbox{position:absolute;right:10px;bottom:10px;width:min(340px,calc(100% - 160px));display:flex;flex-direction:column;gap:6px}
@@ -1285,7 +1305,7 @@ const Dunia=(()=>{
     </style>
     <canvas id="dCv"></canvas>
     <div class="hud"><button class="pill" id="dOut">Keluar</button><span class="pill" id="dOn" style="cursor:default">1 online</span><div class="sp"></div>
-      <button class="pill" id="dAv">Avatar</button><button class="pill hide-s" id="dHelp">Bantuan</button><a class="pill hide-s" href="kredit.html" target="_blank" rel="noopener" style="text-decoration:none">Kredit</a><canvas class="mm" id="dMm" width="132" height="132" aria-label="Peta mini"></canvas></div>
+      <button class="pill" id="dKoin" title="Dompet koin EFL" aria-label="Dompet koin"><i class="coin" aria-hidden="true"></i><span data-koin>…</span></button><button class="pill" id="dAv">Avatar</button><button class="pill hide-s" id="dHelp">Bantuan</button><a class="pill hide-s" href="kredit.html" target="_blank" rel="noopener" style="text-decoration:none">Kredit</a><canvas class="mm" id="dMm" width="132" height="132" aria-label="Peta mini"></canvas></div>
     <button class="act hidden" id="dAct"></button>
     <div class="joy" id="dJoy"><i></i></div>
     <div class="emo"><button class="pill" id="dWave" title="Emote (G)" aria-haspopup="true">Emote</button>${S.isSuper?'<button class="pill" id="dHit" title="Pukul pemain terdekat (F)" style="background:#7a1f1f">Pukul</button>':''}<div class="emom hidden" id="dEmoM" role="menu">${Object.entries(EMO).map(([k,v])=>`<button class="pill" role="menuitem" data-emo="${k}">${v.n}</button>`).join('')}</div></div>
@@ -1293,6 +1313,7 @@ const Dunia=(()=>{
     document.body.appendChild(w);
     const cv=$('#dCv'); st.cv=cv; st.ctx=cv.getContext('2d'); resize(); window.addEventListener('resize',resize);
     $('#dOut').onclick=()=>{ close(); go(S.lastTab||(S.isStaff?'ringkasan':'beranda')); };
+    $('#dKoin').onclick=dompet; koinMuat(true).catch(()=>{});
     $('#dAv').onclick=()=>editor(false); $('#dHelp').onclick=tutorial; $('#dAct').onclick=interact;
     $('#dWave').onclick=()=>$('#dEmoM').classList.toggle('hidden'); $$('#dEmoM [data-emo]').forEach(b=>b.onclick=()=>doEmote(b.dataset.emo)); if($('#dHit')) $('#dHit').onclick=punch;
     $('#dChat').onsubmit=ev=>{ev.preventDefault();const t=$('#dMsg').value.trim();if(!t)return;$('#dMsg').value='';sendChat(t);$('#dMsg').blur();};
@@ -1501,7 +1522,8 @@ const Dunia=(()=>{
   /* ---------- interaksi gedung ---------- */
   function panel(t,html,bind,wide){ openModal(`<h3>${e(t)}</h3>${html}<button class="btn3 full" style="margin-top:14px" id="pX">Tutup</button>`); const md=$('#layer .modal'); if(wide) md.style.width='min(620px,calc(100% - 28px))'; $('#pX').onclick=closeLayer; bind&&bind(md); }
   function leave(tab){ closeLayer(); close(); go(tab); }
-  async function interact(){
+  async function interact(){ await interact0(); const z=st&&st.zone; if(!z) return; const job={perpus:'rak',loket:'kasir',izin:'kuis'}[z.k]; if(job&&(S.isMhs||S.isSuper)) jobCard(job); }
+  async function interact0(){
     const z=st&&st.zone; if(!z) return; st.keys={}; st.target=null;
     const D=S.data, mhsAktif=S.isMhs&&!S.isAlumni;
     if(z.k==='aula'){
@@ -1526,6 +1548,59 @@ const Dunia=(()=>{
     if(z.k==='papan'){ const L=D.sesi.filter(s=>!s.arsip).slice(0,6); return panel('Papan Pengumuman',L.length?`<div class="list">${L.map(s=>`<div class="it"><div class="t"><b>${e(s.materi)}</b><div class="small mute">${tglFmt(s.tanggal)} · ${e(s.lokasi||'')}</div></div>${sesiChip(s)}</div>`).join('')}</div>`:'<p class="mute">Belum ada pengumuman.</p>'); }
     if(z.k==='arena') return arena();
     if(z.k==='hall') return hall();
+  }
+  /* ---------- koin: dompet, pekerjaan harian, kuis ---------- */
+  const JOBS={rak:{n:'Kerja paruh waktu: rapikan rak buku',d:'Susun 6 buku sesuai nomor urut dari kecil ke besar.',u:25},
+    kasir:{n:'Kerja paruh waktu: jaga kasir koperasi',d:'Layani 4 pembeli dan pilih uang kembalian yang tepat.',u:30},
+    kuis:{n:'Kuis Literasi Keuangan',d:'5 soal per hari, +10 koin untuk setiap jawaban benar.',u:10}};
+  function jobCard(job){
+    const md=$('#layer .modal'); if(!md) return; const J=JOBS[job], done=job!=='kuis'&&KOIN.kerja.has(job);
+    const div=document.createElement('div'); div.className='card'; div.style.cssText='margin-top:14px;padding:12px 14px;background:#fbf6e9;border-color:#ead9a8';
+    div.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><b>${e(J.n)}</b><div class="small mute">${e(J.d)}</div></div><button class="btn sm" id="jGo" ${done?'disabled':''}>${done?'Selesai hari ini':job==='kuis'?'Mulai kuis':'Kerjakan (+'+J.u+')'}</button></div>`;
+    const x=$('#pX',md); md.insertBefore(div,x);
+    $('#jGo',div).onclick=()=>job==='rak'?jobRak():job==='kasir'?jobKasir():jobKuis();
+  }
+  async function bayarKerja(job){ try{ const r=await q(sb.rpc('koin_kerja',{p_job:job})); if(!r.ok){ toast(r.msg); return; } KOIN.kerja.add(job); koinSet(r.saldo,r.upah); }catch(err){ toast(errText(err)); } }
+  function jobRak(){
+    const nums=[...Array(6)].map((_,i)=>i+1).sort(()=>Math.random()-0.5), cols=['#c2402f','#2f6fb3','#e8a13a','#0f5b45','#6b4ea8','#b0436e']; let next=1, salah=0;
+    panel('Rapikan rak buku',`<p class="small mute" style="margin-top:0">Ketuk buku dari nomor <b>1</b> sampai <b>6</b>.</p><div id="rak" style="display:flex;gap:8px;justify-content:center;align-items:flex-end;padding:18px 10px 0;border-bottom:8px solid #8a5a2b;min-height:120px">${nums.map((n,i)=>`<button class="bk" data-n="${n}" style="width:44px;height:${80+((n*13)%30)}px;background:${cols[i]};color:#fff;border:2px solid #14202b;border-radius:4px 4px 0 0;font:700 18px 'Pixelify Sans',system-ui;cursor:pointer">${n}</button>`).join('')}</div><p id="rakMsg" class="small" style="min-height:20px"></p>`,
+      md=>$$('.bk',md).forEach(b=>b.onclick=async()=>{ if(+b.dataset.n===next){ b.style.visibility='hidden'; next++; if(next>6){ $('#rakMsg').textContent='Rak rapi! Menghitung upah…'; await bayarKerja('rak'); closeLayer(); } } else { salah++; $('#rakMsg').textContent='Bukan itu, cari nomor '+next+'.'; } }));
+  }
+  function jobKasir(){
+    let i=0, benar=0; const R=()=>{ const harga=(5+Math.floor(Math.random()*90))*500, bayar=[20000,50000,100000].find(v=>v>harga)||100000, kb=bayar-harga;
+      const ops=[kb,kb+500*(1+Math.floor(Math.random()*4)),Math.max(500,kb-500*(1+Math.floor(Math.random()*4)))].sort(()=>Math.random()-0.5); return {harga,bayar,kb,ops}; };
+    const rp=n=>'Rp'+n.toLocaleString('id-ID');
+    const step=()=>{ const c=R(); panel('Kasir koperasi · pembeli '+(i+1)+'/4',`<p style="margin-top:0">Belanja <b>${rp(c.harga)}</b>, dibayar <b>${rp(c.bayar)}</b>. Berapa kembaliannya?</p><div class="list">${c.ops.map(v=>`<button class="btn3 full" data-v="${v}">${rp(v)}</button>`).join('')}</div>`,
+      md=>$$('[data-v]',md).forEach(b=>b.onclick=async()=>{ if(+b.dataset.v===c.kb){ benar++; toast('Tepat!'); } else toast('Kurang tepat. Kembalian yang benar '+rp(c.kb)+'.'); i++;
+        if(i<4) return step(); if(benar>=3){ closeLayer(); await bayarKerja('kasir'); } else panel('Kasir koperasi',`<p>Baru ${benar} dari 4 yang tepat. Butuh minimal 3. Coba lagi ya.</p><button class="btn full" id="ulang">Coba lagi</button>`,md2=>$('#ulang',md2).onclick=()=>{i=0;benar=0;step();}); })); };
+    step();
+  }
+  async function jobKuis(){
+    panel('Kuis Literasi Keuangan','<div class="loading" style="padding:20px">Mengambil soal…</div>');
+    let L; try{ L=await q(sb.rpc('kuis_hari_ini')); }catch(err){ return panel('Kuis Literasi Keuangan',`<div class="msg err">${e(errText(err))}</div>`); }
+    const show=()=>{ const sisa=L.filter(x=>!x.dijawab); if(!sisa.length) return panel('Kuis Literasi Keuangan','<p>Semua soal hari ini sudah kamu jawab. Soal baru muncul besok.</p>');
+      const Q=sisa[0]; panel(`Kuis Literasi Keuangan · ${L.length-sisa.length+1}/${L.length}`,`<p style="margin-top:0"><b>${e(Q.soal)}</b></p><div class="list">${Q.opsi.map((o,j)=>`<button class="btn3 full" style="text-align:left" data-j="${j}">${e(o)}</button>`).join('')}</div><div id="kz"></div>`,
+        md=>$$('[data-j]',md).forEach(b=>b.onclick=async()=>{ $$('[data-j]',md).forEach(x=>x.disabled=true);
+          try{ const r=await q(sb.rpc('kuis_jawab',{p_id:Q.id,p_pilih:+b.dataset.j})); Q.dijawab=true; if(!r.ok){ toast(r.msg); return show(); }
+            $$('[data-j]',md).forEach(x=>{ if(+x.dataset.j===r.kunci) x.style.cssText+=';background:#e3f3ea;border-color:#1f7a5c'; });
+            if(r.benar) koinSet(r.saldo,10); else b.style.cssText+=';background:#fbe5e3;border-color:#c2402f';
+            $('#kz',md).innerHTML=`<div class="msg ${r.benar?'ok':'err'}">${r.benar?'Benar!':'Belum tepat.'} ${e(r.penjelasan||'')}</div><button class="btn full" id="kn" style="margin-top:10px">Lanjut</button>`; $('#kn',md).onclick=show;
+          }catch(err){ toast(errText(err)); } })); };
+    show();
+  }
+  async function dompet(){
+    panel('Dompet koin EFL','<div class="loading" style="padding:20px">Memuat dompet…</div>',null,true);
+    try{ await koinMuat(true); }catch(err){ return panel('Dompet koin EFL',`<div class="msg err">${e(errText(err))}</div>`,null,true); }
+    const jn={hadir:'Hadir',evaluasi:'Evaluasi',kerja:'Kerja',kuis:'Kuis',belanja:'Belanja',bonus:'Bonus'};
+    const tok=KOIN.toko.map(it=>{ const [k,v]=it.id.split(':'), o=(AVO[k]||[]).find(z=>z.id===v), own=S.isSuper||KOIN.milik.has(it.id); return `<div class="it"><div class="t"><b>${e(it.nama)}</b><div class="small mute">${own?'Sudah dimiliki':fmtKoin(it.harga)+' koin'}</div></div>${own?'<span class="chip ok">Punya</span>':`<button class="btn sm" data-buy="${e(it.id)}">Beli</button>`}</div>`; }).join('');
+    const rw=KOIN.riwayat.map(r=>`<div class="it"><div class="t">${e(r.catatan||jn[r.jenis]||r.jenis)}<div class="small mute">${new Date(r.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short'})} · ${jn[r.jenis]||r.jenis}</div></div><b style="color:${r.jumlah<0?'#c2402f':'#1f7a5c'}">${r.jumlah>0?'+':''}${fmtKoin(r.jumlah)}</b></div>`).join('')||'<p class="mute small">Belum ada transaksi.</p>';
+    const staff=S.isStaff?`<h4 style="margin:18px 0 6px">Beri bonus koin (panitia)</h4><div class="row2"><select id="bkU">${Object.values(st.dir).sort((a,b)=>String(a.nama).localeCompare(b.nama)).map(d=>`<option value="${e(d.user_id)}">${e(d.nama)}</option>`).join('')}</select><input id="bkN" type="number" inputmode="numeric" placeholder="Jumlah, mis. 100" aria-label="Jumlah koin"></div><input id="bkC" placeholder="Catatan, mis. Juara challenge Money Management" aria-label="Catatan bonus" style="margin-top:6px"><button class="btn full" id="bkGo" style="margin-top:8px">Kirim bonus</button>`:'';
+    panel('Dompet koin EFL',`<div class="kpi" style="margin:0 0 12px"><div class="l">Saldo</div><div class="v"><i class="coin" style="display:inline-block;width:14px;height:14px;margin-right:6px;background:#f2c418;border:2px solid #a8641a;border-radius:50%"></i>${fmtKoin(KOIN.saldo)} koin</div>
+      <div class="s">Dapat koin dari: hadir pembinaan (+100), isi evaluasi (+25), kerja paruh waktu di Perpustakaan (+25) dan Loket (+30) sekali sehari, serta kuis literasi keuangan di Kantor Administrasi (+10 per jawaban benar).</div></div>
+      <h4 style="margin:6px 0">Toko gaya</h4><div class="list">${tok||'<p class="mute small">Toko sedang kosong.</p>'}</div>
+      <h4 style="margin:16px 0 6px">Riwayat</h4><div class="list" style="max-height:220px;overflow:auto">${rw}</div>${staff}`,
+      md=>{ $$('[data-buy]',md).forEach(b=>b.onclick=async()=>{ const [k,v]=b.dataset.buy.split(':'); const o=(AVO[k]||[]).find(z=>z.id===v)||{n:b.dataset.buy,shop:b.dataset.buy,harga:(KOIN.toko.find(t=>t.id===b.dataset.buy)||{}).harga}; try{ if(await koinBeli(o)) dompet(); }catch(err){ toast(errText(err)); } });
+        if($('#bkGo',md)) $('#bkGo',md).onclick=async()=>{ const n=parseInt($('#bkN',md).value,10); if(!n) return toast('Isi jumlah koin.'); try{ await q(sb.rpc('admin_beri_koin',{p_user:$('#bkU',md).value,p_jumlah:n,p_catatan:$('#bkC',md).value})); toast('Bonus terkirim.'); if($('#bkU',md).value===S.uid) await koinMuat(true); dompet(); }catch(err){ toast(errText(err)); } }; },true);
   }
   async function arena(){
     panel('Arena Permainan','<div class="loading" style="padding:20px">Memuat permainan…</div>',null,true);
@@ -1574,6 +1649,7 @@ const Dunia=(()=>{
       #avEd .op canvas{width:72px;height:72px;display:block;margin:0 auto 2px}
       #avEd .op.on{border-color:#0f5b45;box-shadow:0 0 0 2px #0f5b4533}
       #avEd .op.lock{opacity:.5}
+      #avEd .op .harga{display:block;font-size:11px;font-weight:700;color:#a8641a;margin-top:2px}
       #avEd .op .lk{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:6px;background:#14202b;display:grid;place-items:center}
       #avEd .sw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
       #avEd .sw button{width:34px;height:34px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1.5px #d8d2c4;position:relative}
@@ -1602,8 +1678,9 @@ const Dunia=(()=>{
       if(crop!=='full'){ a={...a,weapon:'none',back:'none',aura:'none',faura:crop==='feet'?a.faura:'none'}; } const sp=pixAvatar(a,0,1,false,null,2); x.imageSmoothingEnabled=false; x.drawImage(sp.c,Math.round(72-32*sc),Math.round(72-cy*sc),Math.round(64*sc),Math.round(76*sc)); };
     const redrawThumbs=()=>$$('#avOpts canvas[data-c]').forEach(c=>{ const b=c.closest('[data-k]'); const a={...cur}; if(b) a[b.dataset.k]=b.dataset.v; thumb(c,a,c.dataset.c); });
     LPC.subs.add(redrawThumbs);
-    const locked=o=>o&&o.req&&!un.has(o.req);
-    const opt=(key,list,crop)=>`<div class="grid4">${list.map(o=>`<button type="button" class="op ${cur[key]===o.id?'on':''} ${locked(o)?'lock':''}" data-k="${key}" data-v="${o.id}" aria-pressed="${cur[key]===o.id}"><canvas width="144" height="144" data-c="${crop}"></canvas>${e(o.n)}${locked(o)?'<span class="lk" aria-label="Terkunci"><svg viewBox="0 0 12 14" width="11" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7.5" rx="1.6" fill="#fff"/><path d="M3.3 6V4.2a2.7 2.7 0 0 1 5.4 0V6" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span>':''}</button>`).join('')}</div>`;
+    const locked=o=>!!o&&((o.req&&!un.has(o.req))||!koinPunya(o));
+    koinMuat().then(()=>{ if($('#avOpts')) drawOpts(); }).catch(()=>{});
+    const opt=(key,list,crop)=>`<div class="grid4">${list.map(o=>`<button type="button" class="op ${cur[key]===o.id?'on':''} ${locked(o)?'lock':''}" data-k="${key}" data-v="${o.id}" aria-pressed="${cur[key]===o.id}"><canvas width="144" height="144" data-c="${crop}"></canvas>${e(o.n)}${o.shop&&!koinPunya(o)?`<span class="harga">${fmtKoin(o.harga)} koin</span>`:''}${locked(o)?'<span class="lk" aria-label="Terkunci"><svg viewBox="0 0 12 14" width="11" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7.5" rx="1.6" fill="#fff"/><path d="M3.3 6V4.2a2.7 2.7 0 0 1 5.4 0V6" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span>':''}</button>`).join('')}</div>`;
     const sw=(key,list)=>`<div class="sw">${list.map(c=>{const col=typeof c==='string'?c:c.c, lk=typeof c==='object'&&!un.has(c.req); return `<button type="button" class="${cur[key]===col?'on':''} ${lk?'lock':''}" data-ck="${key}" data-cv="${col}" data-req="${lk?c.req:''}" style="background:${col}" aria-label="Warna ${col}${lk?' (terkunci)':''}"></button>`;}).join('')}</div>`;
     const drawOpts=()=>{
       $('#avCats').innerHTML=CATS.map(([k,l])=>`<button type="button" role="tab" class="${cat===k?'on':''}" data-cat="${k}" aria-selected="${cat===k}">${l}</button>`).join('');
@@ -1625,7 +1702,8 @@ const Dunia=(()=>{
       redrawThumbs();
       $$('#avCats [data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;drawOpts();});
       $$('#avOpts [data-k]').forEach(b=>b.onclick=()=>{ const list=AVO[b.dataset.k]||[], o=list.find(z=>z.id===b.dataset.v);
-        if(locked(o)) return toast('Terbuka dengan '+(REQ_LABEL[o.req]||o.req)+'.');
+        if(o&&o.req&&!un.has(o.req)) return toast('Terbuka dengan '+(REQ_LABEL[o.req]||o.req)+'.');
+        if(!koinPunya(o)){ koinBeli(o).then(ok=>{ if(ok){ cur[b.dataset.k]=b.dataset.v; drawOpts(); } }).catch(err=>toast(errText(err))); return; }
         cur[b.dataset.k]=b.dataset.v; if(b.dataset.k==='gender'){ if(b.dataset.v==='P'&&cur.facial!=='none') cur.facial='none'; } drawOpts(); });
       $$('#avOpts [data-ck]').forEach(b=>b.onclick=()=>{ if(b.dataset.req) return toast('Warna ini terbuka dengan '+(REQ_LABEL[b.dataset.req]||b.dataset.req)+'.'); cur[b.dataset.ck]=b.dataset.cv; drawOpts(); });
       $$('#avOpts input[name=tt]').forEach(r=>r.onchange=()=>{ titleSel=r.value; });
@@ -1652,6 +1730,7 @@ const Dunia=(()=>{
       ['Gedung penting','Aula untuk absen. Perpustakaan untuk bahan ajar (hanya bisa diunduh di sini). Loket untuk sertifikat. Kantor Administrasi untuk izin. Arena untuk main game dan papan skor. Hall of Alumni untuk melihat jejak alumni.'],
       ['Ngobrol & menyapa',(t?'Ketik di kolom chat kanan bawah.':'Tekan T untuk mengetik, Q untuk menyapa, G untuk menu emote.')+' Pesanmu muncul sebagai balon di atas kepala dan masuk ke catatan chat teman yang berada di dekatmu.'],
       ['Title & item spesial','Title didapat dari kerajinan hadir, challenge, dan juara game. Beberapa kostum, warna, dan aura baru terbuka setelah kamu punya title tertentu. Cek di menu Avatar.'],
+      ['Koin & kerja paruh waktu','Kamu dapat koin dari hadir pembinaan, isi evaluasi, kerja paruh waktu di Perpustakaan dan Loket, serta kuis literasi keuangan di Kantor Administrasi. Belanjakan di toko gaya lewat tombol koin di atas. Atur baik-baik ya, ini latihan mengelola uang.'],
       ['Terima kasih, seniman LPC','Grafis kota dan karakter memakai aset Liberated Pixel Cup (CC-BY-SA/GPL/CC0). Daftar seniman ada di halaman Kredit (tombol di bawah Bantuan).']];
     let i=0; const draw=()=>{ const [h,p]=steps[i]; openModal(`<div class="tut"><div class="num">EFL World · ${i+1} dari ${steps.length}</div><h3>${e(h)}</h3><p>${e(p)}</p><div class="dots">${steps.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><div class="row2">${i?'<button class="btn3" id="tPrev">Sebelumnya</button>':'<button class="btn3" id="tSkip">Lewati</button>'}<button class="btn" id="tNext">${i===steps.length-1?'Ayo jalan':'Lanjut'}</button></div></div>`);
       $('#scrim').onclick=null; if($('#tPrev')) $('#tPrev').onclick=()=>{i--;draw();}; if($('#tSkip')) $('#tSkip').onclick=fin; $('#tNext').onclick=()=>{if(i<steps.length-1){i++;draw();}else fin();}; };
