@@ -34,32 +34,110 @@ def poster():
 def gaming():
     im=Image.new('RGBA',(26,40)); d=ImageDraw.Draw(im); d.ellipse([3,35,23,39],fill=(20,20,30,80)); d.rounded_rectangle([5,0,21,22],4,fill=(30,30,38,255)); d.rectangle([9,3,17,18],fill=(194,64,47,255)); d.rounded_rectangle([3,20,23,28],3,fill=(40,40,50,255)); d.rectangle([12,28,14,34],fill=(60,60,70,255)); d.line([(6,35),(20,35)],fill=(60,60,70,255),width=2); return im
 S={}
-# id: (sprite, w, h, nama, harga, lantai)
+from furni_more import *
+import furni_more as FM
+FM_gaming=gaming(); FM_low=lowtable()
+# id: (sprite, w, h, nama, harga, lantai, tier)  tier 1=Murah 2=Menengah 3=Mewah
 F=[
- ('kasur',vivid('bed_gray'),1,2,'Kasur kayu',0,0),
- ('meja_lesehan',lowtable(),2,1,'Meja lesehan',0,0),
- ('rak_buku',vivid('bookshelf'),1,1,'Rak buku',250,0),
- ('lemari',vivid('cabinet_tall'),1,1,'Lemari pakaian',300,0),
- ('laci',vivid('cabinet'),3,1,'Lemari laci',350,0),
- ('meja_belajar',vivid('desk'),3,1,'Meja belajar',400,0),
- ('kursi',vivid('chair'),1,1,'Kursi',80,0),
- ('kursi_gaming',gaming(),1,1,'Kursi gaming',450,0),
- ('kulkas',vivid('fridge'),1,1,'Kulkas',500,0),
- ('laptop',vivid('laptop'),1,1,'Laptop',600,0),
- ('tanaman',vivid('plant'),1,1,'Tanaman hias',120,0),
- ('tv',vivid('tv'),3,1,'Televisi',700,0),
- ('papan_tulis',vivid('whiteboard'),2,1,'Papan tulis',250,0),
- ('dispenser',vivid('cooler'),1,1,'Dispenser',200,0),
- ('kardus',vivid('boxes'),1,1,'Tumpukan kardus',30,0),
- ('sofa_hijau',sofa((31,122,92)),2,1,'Sofa hijau',650,0),
- ('sofa_ungu',sofa((107,78,168)),2,1,'Sofa ungu',650,0),
- ('beanbag_oranye',beanbag((232,161,58)),1,1,'Beanbag oranye',220,0),
- ('beanbag_biru',beanbag((47,111,179)),1,1,'Beanbag biru',220,0),
- ('lampu_berdiri',floorlamp(),1,1,'Lampu berdiri',180,0),
- ('poster_efl',poster(),1,1,'Poster EFL',90,0),
- ('karpet_merah',rug((176,58,46),(232,195,90)),2,2,'Karpet merah',150,1),
- ('karpet_biru',rug((36,70,122),(127,208,230)),2,2,'Karpet biru',150,1),
- ('karpet_hijau',rug((31,122,92),(216,255,196)),2,2,'Karpet hijau',150,1),
+ # Ranjang
+ ('kasur',vivid('bed_gray'),1,2,'Kasur kayu',0,0,1),
+ ('ranjang_double',bed(60,64,(150,100,60),(244,240,230),(60,110,170)),2,2,'Ranjang double',650,0,2),
+ ('ranjang_emas',bed(62,66,(236,190,80),(250,246,236),(130,24,44),head=14,gold=True,posts=True,trim=GOLD),2,2,'Ranjang double emas',2800,0,3),
+ # Lemari
+ ('lemari_plastik',wardrobe(28,50,(120,180,220),(60,60,70),'plastik'),1,1,'Lemari plastik',120,0,1),
+ ('lemari',vivid('cabinet_tall'),1,1,'Lemari pakaian',400,0,2),
+ ('lemari_ukir',wardrobe(30,56,JATI,GOLD,'ukir'),1,1,'Lemari jati ukir',1800,0,3),
+ # Laci
+ ('laci_kecil',dresser(26,30,(236,236,232),n=3,handle=(120,170,220)),1,1,'Laci plastik',90,0,1),
+ ('laci',vivid('cabinet'),3,1,'Lemari laci',350,0,2),
+ ('laci_marmer',dresser(60,34,(244,242,236),top='marmer',n=2,gold=True),2,1,'Laci marmer emas',1500,0,3),
+ # Meja kerja
+ ('meja_lipat',folding(),1,1,'Meja lipat',80,0,1),
+ ('meja_belajar',vivid('desk'),3,1,'Meja belajar',400,0,2),
+ ('meja_eksekutif',exec_desk(),3,1,'Meja eksekutif',2200,0,3),
+ # Kursi
+ ('kursi',vivid('chair'),1,1,'Kursi',80,0,1),
+ ('kursi_gaming',FM_gaming,1,1,'Kursi gaming',450,0,2),
+ ('kursi_raja',throne(),1,1,'Kursi singgasana',1600,0,3),
+ # Sofa
+ ('bangku_kayu',bench(),2,1,'Bangku kayu',150,0,1),
+ ('sofa_hijau',sofa((31,122,92)),2,1,'Sofa hijau',650,0,2),
+ ('sofa_ungu',sofa((107,78,168)),2,1,'Sofa ungu',650,0,2),
+ ('sofa_kulit',sofa((112,60,34),W=92,feet=GOLD,trim=GOLD,tufted=True),3,1,'Sofa kulit chesterfield',2400,0,3),
+ # Beanbag
+ ('beanbag_oranye',beanbag((232,161,58)),1,1,'Beanbag oranye',180,0,1),
+ ('beanbag_biru',beanbag((47,111,179)),1,1,'Beanbag biru',180,0,1),
+ ('beanbag_jumbo',beanbag((194,64,47),W=60,H=34,dots=True),2,1,'Beanbag jumbo',500,0,2),
+ ('beanbag_velvet',beanbag((92,40,130),W=32,H=30,piping=GOLD),1,1,'Beanbag velvet',1200,0,3),
+ # Karpet
+ ('tikar_pandan',rug(64,64,(206,176,110),(150,110,60),'anyam'),2,2,'Tikar pandan',60,1,1),
+ ('karpet_merah',rug(64,64,(176,58,46),(232,195,90)),2,2,'Karpet merah',300,1,2),
+ ('karpet_biru',rug(64,64,(36,70,122),(127,208,230)),2,2,'Karpet biru',300,1,2),
+ ('karpet_hijau',rug(64,64,(31,122,92),(216,255,196)),2,2,'Karpet hijau',300,1,2),
+ ('karpet_persia',rug(96,64,(140,30,40),(30,50,110),'persia'),3,2,'Karpet Persia',1900,1,3),
+ # Lampu
+ ('lampu_tidur',bedside_lamp(),1,1,'Nakas & lampu tidur',110,0,1),
+ ('lampu_berdiri',floorlamp(),1,1,'Lampu berdiri',350,0,2),
+ ('lampu_kristal',candelabra(),1,1,'Lampu kristal emas',2400,0,3),
+ # Rak
+ ('rak_kecil',shelf(28,34,KAYU,2),1,1,'Rak kecil',100,0,1),
+ ('rak_buku',vivid('bookshelf'),1,1,'Rak buku',300,0,2),
+ ('rak_perpustakaan',shelf(60,60,JATI,4,gold=True),2,1,'Rak perpustakaan',1600,0,3),
+ # TV
+ ('tv_tabung',crt(),1,1,'TV tabung',150,0,1),
+ ('tv',vivid('tv'),3,1,'Televisi',700,0,2),
+ ('tv_oled',oled(),3,1,'TV OLED 75 inci',2800,0,3),
+ # Kulkas
+ ('kulkas_mini',minifridge(),1,1,'Kulkas mini',200,0,1),
+ ('kulkas',vivid('fridge'),1,1,'Kulkas',500,0,2),
+ ('kulkas_2pintu',fridge2(),2,1,'Kulkas 2 pintu',2000,0,3),
+ # Tanaman
+ ('kaktus',cactus(),1,1,'Kaktus mini',50,0,1),
+ ('tanaman',vivid('plant'),1,1,'Tanaman hias',120,0,1),
+ ('monstera',monstera(),1,1,'Monstera',350,0,2),
+ ('bonsai',bonsai(),1,1,'Bonsai',1500,0,3),
+ # Elektronik
+ ('radio',radio(),1,1,'Radio jadul',90,0,1),
+ ('laptop',vivid('laptop'),1,1,'Laptop',600,0,2),
+ ('pc_gaming',pcgaming(),2,1,'PC gaming RGB',2600,0,3),
+ # Musik
+ ('gitar',guitar(),1,1,'Gitar akustik',180,0,1),
+ ('keyboard_piano',epiano(),2,1,'Keyboard piano',750,0,2),
+ ('piano_grand',grandpiano(),2,2,'Grand piano',3000,0,3),
+ # Pendingin
+ ('kipas_angin',fan(),1,1,'Kipas angin',90,0,1),
+ ('ac_portable',acport(),1,1,'AC portable',650,0,2),
+ ('ac_premium',acport((40,44,54),H=56,gold=True),1,1,'AC menara premium',1800,0,3),
+ # Minuman
+ ('galon',galon(),1,1,'Galon & rak',60,0,1),
+ ('dispenser',vivid('cooler'),1,1,'Dispenser',300,0,2),
+ ('mesin_kopi',espresso(),1,1,'Mesin kopi espresso',1500,0,3),
+ # Dapur
+ ('kompor_portabel',stove(),1,1,'Kompor portabel',100,0,1),
+ ('microwave',microwave(),1,1,'Microwave',450,0,2),
+ ('kitchen_island',island(),3,1,'Kitchen island marmer',2600,0,3),
+ # Meja tamu
+ ('meja_lesehan',FM_low,2,1,'Meja lesehan',0,0,1),
+ ('meja_tamu_kaca',table(60,26,(150,160,170),leg=(150,160,170),glass=True,top_h=6),2,1,'Meja tamu kaca',450,0,2),
+ ('meja_marmer',table(60,28,MARB,leg=GOLD,marm=True,top_h=6),2,1,'Meja tamu marmer',1700,0,3),
+ # Papan & dekor
+ ('mading',corkboard(),1,1,'Mading gabus',70,0,1),
+ ('poster_efl',poster(),1,1,'Poster EFL',90,0,1),
+ ('papan_tulis',vivid('whiteboard'),2,1,'Papan tulis',300,0,2),
+ ('lukisan',painting(),1,1,'Lukisan pemandangan',400,0,2),
+ ('piala_emas',trophy(),1,1,'Piala emas',1500,0,3),
+ # Akuarium
+ ('toples_ikan',fishbowl(),1,1,'Toples ikan cupang',80,0,1),
+ ('akuarium',tank(60,44),2,1,'Akuarium',600,0,2),
+ ('akuarium_besar',tank(92,54,gold=True),3,1,'Akuarium jati besar',2400,0,3),
+ # Olahraga
+ ('matras_yoga',rug(30,62,(120,90,200),(160,130,230),'yoga'),1,2,'Matras yoga',70,1,1),
+ ('sepeda_statis',bike(),1,1,'Sepeda statis',800,0,2),
+ ('treadmill',treadmill(),1,2,'Treadmill',2800,0,3),
+ # Santai
+ ('kardus',vivid('boxes'),1,1,'Tumpukan kardus',50,0,1),
+ ('konsol_game',console(),1,1,'Konsol game',700,0,2),
+ ('meja_billiard',billiard(),3,2,'Meja biliar',3000,0,3),
 ]
 # lantai & dinding prosedural
 def floor(kind):
@@ -89,8 +167,8 @@ def door():
 for k in ('kayu','keramik','parket'): S['floor_'+k]=floor(k); S['wall_'+k]=wall(k)
 S['window']=window(); S['door']=door()
 meta={}
-for fid,im,w,h,nama,harga,lantai in F: S['f_'+fid]=im; meta[fid]={'w':w,'h':h,'n':nama,'p':harga,'l':lantai}
-names=sorted(S,key=lambda n:-S[n].height); AW=512; x=y=rh=0; rects={}
+for fid,im,w,h,nama,harga,lantai,t in F: S['f_'+fid]=im; meta[fid]={'w':w,'h':h,'n':nama,'p':harga,'l':lantai,'t':t}
+names=sorted(S,key=lambda n:-S[n].height); AW=640; x=y=rh=0; rects={}
 for n in names:
     im=S[n]
     if x+im.width>AW: x=0; y+=rh+2; rh=0
@@ -100,5 +178,5 @@ for n,(ax,ay,aw,ah) in rects.items(): at.alpha_composite(S[n],(ax,ay))
 os.makedirs(OUT,exist_ok=True); at.save(OUT+'furni.png',optimize=True)
 json.dump({'atlas':rects,'furni':meta,'rooms':{'asrama':[3,3,'kayu'],'kost':[3,6,'keramik'],'eksklusif':[6,6,'parket']}},open(OUT+'furni.json','w'),separators=(',',':'))
 # SQL toko
-rows=[f"('furni:{fid}','{nama}','furni',{harga},{100+i},{w},{h})" for i,(fid,im,w,h,nama,harga,l) in enumerate(F) if harga>0]
+rows=[f"('furni:{fid}','{nama}','furni',{harga},{100+i},{w},{h})" for i,(fid,im,w,h,nama,harga,l,t) in enumerate(F) if harga>0]
 open('/tmp/furni.sql','w').write(',\n'.join(rows)); print(at.size, len(F))

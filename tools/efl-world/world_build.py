@@ -173,7 +173,38 @@ sprites['tree_r']=trunk_tree(TREE.crop((1,0,95,80)))
 sprites['tree_p']=trunk_tree(TREE.crop((4,101,89,192)),16)
 sprites['lamp']=crop(CO,(679,320,697,416)); sprites['lamp_on']=crop(CO,(711,320,729,352))
 sprites['planter']=crop(CO,(480,385,512,416)); sprites['planter2']=crop(CO,(448,388,480,416))
-sprites['statue']=crop(CO,(606,128,642,194)); sprites['flag']=gmap(FLAG,'#0f5b45',1.0) if False else FLAG
+def monument():
+    # Monumen "EFL WORLD": undakan batu, tugu granit hijau EFL, huruf emas, bola dunia emas di puncak.
+    FONT={'E':['111','100','110','100','111'],'F':['111','100','110','100','100'],'L':['100','100','100','100','111'],
+          'W':['10001','10001','10101','10101','01010'],'O':['111','101','101','101','111'],'R':['110','101','110','101','101'],'D':['110','101','101','101','110']}
+    W,H=52,88; im=Image.new('RGBA',(W,H)); d=ImageDraw.Draw(im)
+    G=(226,180,64); GL=(255,226,140); GD=(150,112,30); ST=(196,190,178); STL=(226,222,212); STD=(140,134,124)
+    # undakan 3 tingkat
+    for i,(x0,y0,x1,y1) in enumerate(((1,76,50,86),(4,69,47,76),(7,63,44,69))):
+        d.rectangle([x0,y0,x1,y1],fill=ST+(255,)); d.rectangle([x0,y0,x1,y0+1],fill=STL+(255,)); d.rectangle([x0,y0,x1,y1],outline=STD+(255,))
+    # tugu (meruncing sedikit)
+    tx0,tx1,ty0,ty1=9,42,14,63; GR=(18,84,64)
+    d.polygon([(tx0,ty1),(tx1,ty1),(tx1-2,ty0),(tx0+2,ty0)],fill=GR+(255,)); d.line([(tx0+2,ty0),(tx0,ty1)],fill=(40,120,92,255)); d.line([(tx1-2,ty0),(tx1,ty1)],fill=(10,52,40,255))
+    d.rectangle([tx0+1,ty0-3,tx1-1,ty0],fill=G+(255,)); d.line([tx0+1,ty0-3,tx1-1,ty0-3],fill=GL+(255,))
+    d.rectangle([tx0,ty1-3,tx1,ty1],fill=G+(255,)); d.line([tx0,ty1-3,tx1,ty1-3],fill=GL+(255,))
+    def text(word,y,sc):
+        widths=[len(FONT[c][0]) for c in word]; tw=sum(w*sc+sc for w in widths)-sc; x=(W-tw)//2
+        for c,wc in zip(word,widths):
+            for r,row in enumerate(FONT[c]):
+                for k,b in enumerate(row):
+                    if b=='1':
+                        d.rectangle([x+k*sc+1,y+r*sc+1,x+k*sc+sc,y+r*sc+sc],fill=GD+(255,))  # bayangan
+                        d.rectangle([x+k*sc,y+r*sc,x+k*sc+sc-1,y+r*sc+sc-1],fill=G+(255,))
+                        d.point((x+k*sc,y+r*sc),fill=GL+(255,))
+            x+=wc*sc+sc
+    text('EFL',20,2); d.line([17,33,34,33],fill=G+(255,)); text('WORLD',37,1)
+    # lambang kecil (bintang) di bawah tulisan
+    cx=W//2; d.polygon([(cx,48),(cx+2,52),(cx,56),(cx-2,52)],fill=G+(255,))
+    # bola dunia emas
+    d.rectangle([cx-1,8,cx,11],fill=GD+(255,)); d.ellipse([cx-7,-1,cx+6,11],fill=G+(255,)); d.ellipse([cx-7,-1,cx+6,11],outline=GD+(255,))
+    d.arc([cx-4,-1,cx+3,11],90,270,fill=GD+(255,)); d.line([cx-7,5,cx+6,5],fill=GD+(255,)); d.ellipse([cx-5,1,cx-2,4],fill=GL+(255,))
+    return im
+sprites['statue']=monument(); sprites['flag']=gmap(FLAG,'#0f5b45',1.0) if False else FLAG
 # recolor only banner (reddish pixels) to EFL green
 fl=FLAG.copy(); px=fl.load()
 for yy in range(fl.height):
