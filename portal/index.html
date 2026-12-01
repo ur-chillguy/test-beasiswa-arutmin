@@ -1238,22 +1238,24 @@ function pixelize(src,opt={}){
 const Dunia=(()=>{
   // Peta & aset grafis (LPC, lisensi CC-BY-SA/GPL/CC0, lihat kredit.html). Satuan koordinat = piksel peta.
   const ASSET='assets/world/', SPEED=82, NEAR=210;
-  let WD=null, GROUND=null, ATLAS=null, B=[], WW=1024, WH=1024, BOARD={x:0,y:0}, loading=null;
+  let WD=null, GROUND=null, ATLAS=null, FJ=null, FIMG=null, B=[], WW=1024, WH=1024, BOARD={x:0,y:0}, loading=null;
   function loadWorld(){
     if(loading) return loading;
     const img=src=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('Gagal memuat '+src)); i.src=ASSET+src; });
-    loading=Promise.all([fetch(ASSET+'world.json').then(r=>{ if(!r.ok) throw new Error('Peta EFL World tidak ditemukan'); return r.json(); }),img('ground.png'),img('atlas.png')])
-      .then(([w,g,a])=>{ WD=w; GROUND=g; ATLAS=a; WW=w.W; WH=w.H; BOARD={x:w.board[0],y:w.board[1]};
+    loading=Promise.all([fetch(ASSET+'world.json').then(r=>{ if(!r.ok) throw new Error('Peta EFL World tidak ditemukan'); return r.json(); }),img('ground.png'),img('atlas.png'),fetch(ASSET+'furni.json').then(r=>r.json()),img('furni.png')])
+      .then(([w,g,a,fj,fi])=>{ WD=w; GROUND=g; ATLAS=a; FJ=fj; FIMG=fi; WW=w.W; WH=w.H; BOARD={x:w.board[0],y:w.board[1]};
         B=w.buildings.map(b=>({...b,d:b.h})); return w; })
       .catch(err=>{ loading=null; throw err; });
     return loading;
   }
   function solid(x,y){
+    if(st&&st.room) return roomSolid(x,y);
     if(!WD||x<6||y<10||x>WW-6||y>WH-4) return true;
     const gx=Math.floor(x/16), gy=Math.floor(y/16); return WD.solid.charCodeAt(gy*WD.gw+gx)===49;
   }
   const doorPos=b=>({x:b.door[0],y:b.door[1]});
   function nearZone(p){
+    if(st&&st.room){ const R=st.room; return (p.y>R.oy+R.h*32-14&&Math.abs(p.x-R.doorX)<20)?{k:'keluar',n:'Keluar kamar'}:null; }
     for(const b of B){ const d=doorPos(b); if(Math.hypot(p.x-d.x,p.y-d.y)<30) return b; }
     if(Math.hypot(p.x-BOARD.x,p.y-(BOARD.y+10))<30) return {k:'papan',n:'Papan Pengumuman'};
     return null;
@@ -1284,6 +1286,14 @@ const Dunia=(()=>{
       #dunia .pill{background:#14202bf0;color:#fff;border-radius:4px;padding:8px 12px;font:600 14px 'Pixelify Sans',system-ui,sans-serif;border:2px solid #000;box-shadow:inset 0 -3px 0 #00000066,0 2px 0 #00000055;width:auto;cursor:pointer;white-space:nowrap}
       #dunia .pill:focus-visible{outline:3px solid #e8a13a}
       #dunia .sp{flex:1}
+      #dunia .roomhud{position:absolute;top:56px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
+      #dunia .dekbar{position:absolute;left:10px;right:10px;bottom:10px;background:#14202bf2;border:2px solid #000;border-radius:8px;padding:8px;color:#fff;z-index:3}
+      #dunia .dekbar .dh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#dunia .dekbar .dh .small{flex:1;color:#cfd8e0;min-width:160px}
+      #dunia .dekbar .dl{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px;touch-action:pan-x}
+      #dunia .dekbar .di{flex:0 0 auto;width:86px;min-height:86px;background:#22303d;border:2px solid #3a4a58;border-radius:6px;color:#fff;font:600 11px 'Pixelify Sans',system-ui;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:6px;cursor:pointer}
+      #dunia .dekbar .di.on{border-color:#ffd84a;background:#2e3e1e}
+      #dunia .invcard{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:#fff;color:#14202b;border:2px solid #14202b;box-shadow:4px 4px 0 #14202b;border-radius:10px;padding:12px 14px;font:500 14px system-ui;z-index:4;max-width:min(360px,calc(100% - 24px))}
+      #dunia .invcard .pill{color:#fff}
       #dunia .coin{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:#f2c418;border:2px solid #a8641a;border-radius:50%;box-shadow:inset -2px -2px 0 #d9a520}
       #dunia .mm{border-radius:4px;border:3px solid #14202b;background:#14202b;display:block;cursor:crosshair;image-rendering:pixelated}
       #dunia .act{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:#ffd84a;color:#14202b;font:700 16px 'Pixelify Sans',system-ui,sans-serif;border-radius:4px;padding:11px 18px;border:3px solid #14202b;box-shadow:inset 0 -4px 0 #d9a520,0 3px 0 #14202b;width:auto}
@@ -1322,9 +1332,9 @@ const Dunia=(()=>{
       if((k==='e'||k==='enter')&&st.zone){interact();ev.preventDefault();} if(k==='t'){$('#dMsg').focus();ev.preventDefault();} if(k==='q') wave(); if(k==='g') $('#dEmoM').classList.toggle('hidden'); if(k==='f') punch(); if(k==='escape') closeEmo(); };
     st.ku=ev=>{ st.keys[ev.key.toLowerCase()]=false; };
     window.addEventListener('keydown',st.kd); window.addEventListener('keyup',st.ku);
-    cv.addEventListener('pointerdown',ev=>{ const p=screenToWorld(ev.clientX,ev.clientY); const z=B.find(b=>{const d=doorPos(b);return Math.hypot(p.x-d.x,p.y-d.y)<24||(p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h);});
+    cv.addEventListener('pointerdown',ev=>{ const p=screenToWorld(ev.clientX,ev.clientY); if(st.room){ if(st.dekor) return dekorTap(p); st.target={x:p.x,y:p.y}; return; } const z=B.find(b=>{const d=doorPos(b);return Math.hypot(p.x-d.x,p.y-d.y)<24||(p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h);});
       if(z){ const d=doorPos(z); st.target={x:d.x,y:d.y,then:z.k}; } else st.target={x:p.x,y:p.y}; });
-    $('#dMm').addEventListener('pointerdown',ev=>{ const r=ev.target.getBoundingClientRect(); st.target={x:(ev.clientX-r.left)/r.width*WW,y:(ev.clientY-r.top)/r.height*WH}; });
+    $('#dMm').addEventListener('pointerdown',ev=>{ if(st.room) return; const r=ev.target.getBoundingClientRect(); st.target={x:(ev.clientX-r.left)/r.width*WW,y:(ev.clientY-r.top)/r.height*WH}; });
     const joy=$('#dJoy'), knob=joy.querySelector('i');
     const jm=ev=>{ const r=joy.getBoundingClientRect(); let dx=ev.clientX-(r.left+59), dy=ev.clientY-(r.top+59); const d=Math.hypot(dx,dy), mx=44; if(d>mx){dx=dx/d*mx;dy=dy/d*mx;} st.joy={x:dx/mx,y:dy/mx}; st.target=null; knob.style.transform=`translate(${dx}px,${dy}px)`; };
     joy.onpointerdown=ev=>{joy.setPointerCapture(ev.pointerId);jm(ev);}; joy.onpointermove=ev=>{if(st.joy)jm(ev);};
@@ -1341,7 +1351,8 @@ const Dunia=(()=>{
     const pc=innerWidth<600?1.9:innerWidth<1500?2.2:innerWidth>1900?3.5:3; st.s=Math.max(2,Math.round(pc*d)); st.pcss=st.s/d;
     st.bw=Math.ceil(st.cv.width/st.s); st.bh=Math.ceil(st.cv.height/st.s);
     if(!st.buf) st.buf=document.createElement('canvas'); st.buf.width=st.bw; st.buf.height=st.bh; st.bx=st.buf.getContext('2d'); st.bx.imageSmoothingEnabled=false; }
-  function cam(){ const cx=st.bw>=WW?Math.round((WW-st.bw)/2):Math.round(Math.max(0,Math.min(WW-st.bw,st.me.x-st.bw/2))), cy=st.bh>=WH?Math.round((WH-st.bh)/2):Math.round(Math.max(0,Math.min(WH-st.bh,st.me.y-24-st.bh/2))); return {x:cx,y:cy}; }
+  function cam(){ if(st.room){ const R=st.room, tw=R.w*32, th=R.oy+R.h*32+10; return {x:Math.round((tw-st.bw)/2),y:Math.round((th-st.bh)/2)+(st.dekor?Math.round(st.bh*0.18):0)}; }
+    const cx=st.bw>=WW?Math.round((WW-st.bw)/2):Math.round(Math.max(0,Math.min(WW-st.bw,st.me.x-st.bw/2))), cy=st.bh>=WH?Math.round((WH-st.bh)/2):Math.round(Math.max(0,Math.min(WH-st.bh,st.me.y-24-st.bh/2))); return {x:cx,y:cy}; }
   function screenToWorld(cx,cy){ const c=cam(); return {x:cx/st.pcss+c.x,y:cy/st.pcss+c.y}; }
   async function connect(){
     try{
@@ -1354,12 +1365,13 @@ const Dunia=(()=>{
       const ensure=(id,p)=>{ let o=st.others.get(id); if(!o&&p&&p.x!=null){ const d=st.dir[id]||{}; o={id,x:p.x,y:p.y,tx:p.x,ty:p.y,dir:p.dir||1,face:p.f??2,mv:false,nama:d.nama||p.nama||'Teman',avatar:p.avatar||d.avatar||{},title:p.title,bubble:null,seen:performance.now()}; st.others.set(id,o); $('#dOn').textContent=(st.others.size+1)+' online'; } return o; };
       ch.on('presence',{event:'sync'},()=>{ if(!st||st.ch!==ch) return; const ps=ch.presenceState(); const ids=new Set(Object.keys(ps));
         ids.forEach(id=>{ if(id===S.uid) return; const p=ps[id][0]; const o=st.others.get(id);
-          if(!o) ensure(id,p); else { o.avatar=p.avatar||o.avatar; o.title=p.title; if(!o.mv&&performance.now()-(o.seen||0)>4000){ o.tx=p.x; o.ty=p.y; } } });
+          if(!o){ const n=ensure(id,p); if(n) n.loc=p.loc||'kota'; } else { o.avatar=p.avatar||o.avatar; o.title=p.title; if(!o.mv&&p.loc&&p.loc!==o.loc){ o.loc=p.loc; o.x=o.tx=p.x; o.y=o.ty=p.y; } if(!o.mv&&performance.now()-(o.seen||0)>4000){ o.tx=p.x; o.ty=p.y; } } });
         [...st.others.keys()].forEach(id=>{ if(!ids.has(id)) st.others.delete(id); });
         $('#dOn').textContent=(st.others.size+1)+' online'; });
-      ch.on('broadcast',{event:'pos'},({payload:p})=>{ if(!st) return; const o=ensure(p.id,p); if(o){o.tx=p.x;o.ty=p.y;o.dir=p.dir;o.mv=p.m;o.seen=performance.now(); if(p.m&&o.emote&&o.emote.persist) o.emote=null; if(p.f!=null){o.face=p.f;o.f=p.f;}} });
-      ch.on('broadcast',{event:'chat'},({payload:p})=>{ if(!st) return; const o=st.others.get(p.id); const nm=o?o.nama:((st.dir[p.id]||{}).nama||'Teman'); if(o) o.bubble={t:String(p.t).slice(0,140),until:performance.now()+7000}; addLog(nm,p.t); });
+      ch.on('broadcast',{event:'pos'},({payload:p})=>{ if(!st) return; const o=ensure(p.id,p); if(o){ const nl=p.loc||'kota'; if(nl!==(o.loc||'kota')){ o.x=p.x; o.y=p.y; } o.loc=nl; o.tx=p.x;o.ty=p.y;o.dir=p.dir;o.mv=p.m;o.seen=performance.now(); if(p.m&&o.emote&&o.emote.persist) o.emote=null; if(p.f!=null){o.face=p.f;o.f=p.f;}} });
+      ch.on('broadcast',{event:'chat'},({payload:p})=>{ if(!st||(p.loc||'kota')!==curLoc()) return; const o=st.others.get(p.id); const nm=o?o.nama:((st.dir[p.id]||{}).nama||'Teman'); if(o) o.bubble={t:String(p.t).slice(0,140),until:performance.now()+7000}; addLog(nm,p.t); });
       ch.on('broadcast',{event:'emote'},({payload:p})=>{ const o=st&&st.others.get(p.id); if(!o) return; const k=p.k==='wave'?'hai':p.k, E=EMO[k]; if(!E){ o.emote=null; return; } o.emote={k,t0:performance.now(),persist:!!E.persist,until:performance.now()+(E.dur||0)*1000}; (st.dir[p.id]||{}).nama; });
+      ch.on('broadcast',{event:'undang'},({payload:p})=>{ if(!st||p.to!==S.uid) return; undangan(p); });
       ch.on('broadcast',{event:'hit'},({payload:p})=>{ if(!st) return; const atk=st.others.get(p.id); if(!atk||(st.dir[p.id]||{}).peran!=='GM') return; const now=performance.now();
         atk.act={t0:now}; atk.face=p.f; const v=p.t===S.uid?st.me:st.others.get(p.t); if(!v) return; v.hurt={t0:now}; v.fx={t0:now}; v.emote=null;
         if(v===st.me){ const d=Math.hypot(st.me.x-atk.x,st.me.y-atk.y)||1, nx=st.me.x+(st.me.x-atk.x)/d*14, ny=st.me.y+(st.me.y-atk.y)/d*14; if(!solid(nx,ny)){ st.me.x=nx; st.me.y=ny; } st.stun=now+1500; st.target=null; toast('Aduh! Kena pukul GM 😵'); sendPos(true); } });
@@ -1374,12 +1386,12 @@ const Dunia=(()=>{
     st.reTimer=setTimeout(()=>{ if(!st) return; st.reTimer=null; const old=st.ch; st.ch=null; if(old){ try{ sb.removeChannel(old); }catch(_){} } connect(); },wait);
   }
   const live=()=>st&&st.ch&&st.online&&st.ch.state==='joined';
-  function sendPos(force){ if(!live()) return; const me=st.me; st.lastSent=performance.now(); st.ch.send({type:'broadcast',event:'pos',payload:{id:S.uid,x:Math.round(me.x),y:Math.round(me.y),dir:me.dir,f:me.face,m:me.mv,v:2}}); }
+  function sendPos(force){ if(!live()) return; const me=st.me; st.lastSent=performance.now(); st.ch.send({type:'broadcast',event:'pos',payload:{id:S.uid,x:Math.round(me.x),y:Math.round(me.y),dir:me.dir,f:me.face,m:me.mv,v:2,loc:curLoc()}}); }
   function trackSoon(){ if(!st) return; clearTimeout(st.trackT); const gap=performance.now()-(st.lastTrack||0), wait=gap>3000?250:3000-gap;
-    st.trackT=setTimeout(()=>{ if(!live()) return; st.lastTrack=performance.now(); st.ch.track({x:Math.round(st.me.x),y:Math.round(st.me.y),dir:st.me.dir,f:st.me.face,nama:st.me.nama,avatar:st.me.avatar,title:st.me.title}).catch(()=>{}); },wait); }
+    st.trackT=setTimeout(()=>{ if(!live()) return; st.lastTrack=performance.now(); st.ch.track({loc:curLoc(),x:Math.round(st.me.x),y:Math.round(st.me.y),dir:st.me.dir,f:st.me.face,nama:st.me.nama,avatar:st.me.avatar,title:st.me.title}).catch(()=>{}); },wait); }
   const track=trackSoon;
   function addLog(n,t){ const l=$('#dLog'); if(!l) return; st.chat.push([n,t]); st.chat=st.chat.slice(-30); l.classList.add('on'); l.innerHTML=st.chat.map(([a,b])=>`<div><b>${e(a)}:</b> ${e(b)}</div>`).join(''); l.scrollTop=1e6; }
-  function sendChat(t){ st.me.bubble={t,until:performance.now()+7000}; addLog('Kamu',t); if(!live()) return toast('Pesan belum terkirim, koneksi sedang menyambung ulang.'); st.ch.send({type:'broadcast',event:'chat',payload:{id:S.uid,t}}); }
+  function sendChat(t){ st.me.bubble={t,until:performance.now()+7000}; addLog('Kamu',t); if(!live()) return toast('Pesan belum terkirim, koneksi sedang menyambung ulang.'); st.ch.send({type:'broadcast',event:'chat',payload:{id:S.uid,t,loc:curLoc()}}); }
   function doEmote(k){ if(!st) return; const E=EMO[k]; if(!E) return; st.me.emote={k,t0:performance.now(),persist:!!E.persist,until:performance.now()+(E.dur||0)*1000}; st.target=null; live()&&st.ch.send({type:'broadcast',event:'emote',payload:{id:S.uid,k}}); closeEmo(); }
   const wave=()=>doEmote('hai');
   function closeEmo(){ const m=$('#dEmoM'); if(m) m.classList.add('hidden'); }
@@ -1456,6 +1468,7 @@ const Dunia=(()=>{
   }
   function nearTiktok(p){ let n=0; const all=[...st.others.values(),st.me]; for(const o of all) if(o.emote&&o.emote.k==='tiktok'&&!o.mv&&Math.hypot(o.x-p.x,o.y-p.y)<120) n++; return n; }
   function draw(now,T){
+    if(st.room) return drawRoom(now,T);
     const B2=st.bx, c=cam(), night=nightLevel(), me=st.me, vw=st.bw, vh=st.bh;
     B2.setTransform(1,0,0,1,0,0); B2.imageSmoothingEnabled=false; B2.fillStyle='#2b4a2a'; B2.fillRect(0,0,vw,vh); B2.drawImage(GROUND,-c.x,-c.y);
     // kilau air kanal
@@ -1467,7 +1480,7 @@ const Dunia=(()=>{
       objs.push({y:py,f:()=>{ atl(B2,n,x-c.x,y-c.y); if(n==='statue') fountainDrops(B2,T,c); }}); }
     for(const car of st.cars){ const r=WD.atlas[car.s]; if(!r) continue; const y=car.y-r[3]; if(!vis(car.x,y,r[2],r[3])) continue; objs.push({y:car.y,f:()=>atl(B2,car.s,Math.round(car.x)-c.x,y-c.y,car.v<0)}); }
     const pl=p=>{ if(!vis(p.x-40,p.y-80,80,90)) return; objs.push({y:p.y,f:()=>drawPlayer(B2,p,T,now,c)}); };
-    st.others.forEach(pl); pl(me);
+    st.others.forEach(o=>{ if((o.loc||'kota')==='kota') pl(o); }); pl(me);
     objs.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
     if(st.target){ const tx=Math.round(st.target.x)-c.x, ty=Math.round(st.target.y)-c.y, r=4+(Math.floor(T*6)%2); B2.fillStyle='#fff'; B2.fillRect(tx-r,ty,2,1); B2.fillRect(tx+r-1,ty,2,1); B2.fillRect(tx,ty-2,1,1); B2.fillRect(tx,ty+2,1,1); }
     // bayangan awan
@@ -1487,13 +1500,13 @@ const Dunia=(()=>{
   function labels(X,c,T,now){
     const P=st.pcss, sp=(wx,wy)=>[(wx-c.x)*P,(wy-c.y)*P], F='"Pixelify Sans",ui-sans-serif,system-ui,sans-serif';
     X.textAlign='center'; X.textBaseline='middle';
-    for(const b of B){ const [sx0,sy0,sw,sh]=b.signr, [sx,sy]=sp(sx0+sw/2,sy0+sh/2); if(sx<-300||sx>innerWidth+300||sy<-40||sy>innerHeight+40) continue;
+    if(!st.room) for(const b of B){ const [sx0,sy0,sw,sh]=b.signr, [sx,sy]=sp(sx0+sw/2,sy0+sh/2); if(sx<-300||sx>innerWidth+300||sy<-40||sy>innerHeight+40) continue;
       const on=b.style!=='neon'||(Math.floor(T*2)%4)!==0; let fs=Math.round(9*P); X.font=`700 ${fs}px ${F}`; while(fs>8&&X.measureText(b.sign).width>sw*P-6){ fs--; X.font=`700 ${fs}px ${F}`; }
       if(b.style==='neon'){ X.save(); X.shadowColor=on?'#ff5fa2':'transparent'; X.shadowBlur=on?10:0; X.fillStyle=on?'#fff0f7':'#7a4a63'; X.fillText(b.sign,sx,sy+1); X.restore(); }
       else { X.fillStyle='rgba(0,0,0,.35)'; X.fillText(b.sign,sx+1,sy+2); X.fillStyle='#fff'; X.fillText(b.sign,sx,sy+1); } }
-    { const [sx,sy]=sp(BOARD.x,BOARD.y-50); X.font=`700 ${Math.max(10,Math.round(4.6*P))}px ${F}`; X.fillStyle='#14202bcc'; X.fillText('PENGUMUMAN',sx+1,sy+1); X.fillStyle='#fff'; X.fillText('PENGUMUMAN',sx,sy); }
+    if(!st.room){ const [sx,sy]=sp(BOARD.x,BOARD.y-50); X.font=`700 ${Math.max(10,Math.round(4.6*P))}px ${F}`; X.fillStyle='#14202bcc'; X.fillText('PENGUMUMAN',sx+1,sy+1); X.fillStyle='#fff'; X.fillText('PENGUMUMAN',sx,sy); }
     X.textBaseline='alphabetic';
-    const all=[...st.others.values(),st.me];
+    const all=[...[...st.others.values()].filter(o=>(o.loc||'kota')===curLoc()),st.me];
     for(const p of all){ const [sx,sy]=sp(p.x,p.y); if(sx<-120||sx>innerWidth+120||sy<-60||sy>innerHeight+160) continue;
       const self=p===st.me, d=self?{}:(st.dir[p.id]||{}), status=self?st.me.status:d.peran;
       const titleId=p.title&&(self?(S.myTitles||[]).includes(p.title):(st.titles[p.id]&&st.titles[p.id].has(p.title)))?p.title:null, tt=titleId&&(S.titleDefs||{})[titleId];
@@ -1546,6 +1559,8 @@ const Dunia=(()=>{
       const op=sesiTerbuka(); return panel('Kantor Administrasi',`<p class="small mute" style="margin-top:0">Ajukan izin tidak hadir atau terlambat, lengkap dengan surat resmi.</p>${op.length?`<div class="list">${op.map(s=>`<div class="it"><div class="t"><b>${e(s.materi)}</b><div class="small mute">${tglFmt(s.tanggal)}</div></div><button class="btn2 sm" data-iz="${e(s.id)}">Ajukan izin</button></div>`).join('')}</div>`:'<p class="mute">Belum ada sesi yang bisa diajukan izin.</p>'}<button class="btn3 full" style="margin-top:12px" id="pPr">Data diri & pas foto</button>`,
         md=>{$$('[data-iz]',md).forEach(b=>b.onclick=()=>izinForm(b.dataset.iz)); $('#pPr',md).onclick=()=>leave('profil');}); }
     if(z.k==='papan'){ const L=D.sesi.filter(s=>!s.arsip).slice(0,6); return panel('Papan Pengumuman',L.length?`<div class="list">${L.map(s=>`<div class="it"><div class="t"><b>${e(s.materi)}</b><div class="small mute">${tglFmt(s.tanggal)} · ${e(s.lokasi||'')}</div></div>${sesiChip(s)}</div>`).join('')}</div>`:'<p class="mute">Belum ada pengumuman.</p>'); }
+    if(z.k==='keluar') return keluarKamar();
+    if(z.k==='kamar') return asrama();
     if(z.k==='arena') return arena();
     if(z.k==='hall') return hall();
   }
@@ -1602,6 +1617,91 @@ const Dunia=(()=>{
       md=>{ $$('[data-buy]',md).forEach(b=>b.onclick=async()=>{ const [k,v]=b.dataset.buy.split(':'); const o=(AVO[k]||[]).find(z=>z.id===v)||{n:b.dataset.buy,shop:b.dataset.buy,harga:(KOIN.toko.find(t=>t.id===b.dataset.buy)||{}).harga}; try{ if(await koinBeli(o)) dompet(); }catch(err){ toast(errText(err)); } });
         if($('#bkGo',md)) $('#bkGo',md).onclick=async()=>{ const n=parseInt($('#bkN',md).value,10); if(!n) return toast('Isi jumlah koin.'); try{ await q(sb.rpc('admin_beri_koin',{p_user:$('#bkU',md).value,p_jumlah:n,p_catatan:$('#bkC',md).value})); toast('Bonus terkirim.'); if($('#bkU',md).value===S.uid) await koinMuat(true); dompet(); }catch(err){ toast(errText(err)); } }; },true);
   }
+  /* ---------- kamar: asrama/kost, dekorasi, undang teman ---------- */
+  const curLoc=()=>st&&st.room?'kamar:'+st.room.owner:'kota';
+  const FW=id=>(FJ.furni[id]||{w:1,h:1});
+  function roomBlock(R,x,y,skip){ const gx=Math.floor((x)/32), gy=Math.floor((y-R.oy)/32);
+    for(const it of R.layout){ if(it===skip) continue; const f=FJ.furni[it.i]; if(!f||f.l) continue; if(gx>=it.x&&gx<it.x+f.w&&gy>=it.y&&gy<it.y+f.h) return true; } return false; }
+  function roomSolid(x,y){ const R=st.room; if(x<6||x>R.w*32-6||y<R.oy+10) return true; if(y>R.oy+R.h*32-2) return Math.abs(x-R.doorX)>14||y>R.oy+R.h*32+8; return roomBlock(R,x,y); }
+  function fat(B2,n,dx,dy){ const r=FJ.atlas[n]; if(r) B2.drawImage(FIMG,r[0],r[1],r[2],r[3],dx,dy,r[2],r[3]); }
+  function drawRoom(now,T){
+    const B2=st.bx, c=cam(), R=st.room, me=st.me, vw=st.bw, vh=st.bh, fl=FJ.rooms[R.tipe][2];
+    B2.setTransform(1,0,0,1,0,0); B2.imageSmoothingEnabled=false; B2.fillStyle='#1a1f2b'; B2.fillRect(0,0,vw,vh);
+    const ox=-c.x, oy=-c.y;
+    for(let x=0;x<R.w;x++){ fat(B2,'wall_'+fl,ox+x*32,oy+R.oy-64); for(let y=0;y<R.h;y++) fat(B2,'floor_'+fl,ox+x*32,oy+R.oy+y*32); }
+    for(let i=0;i<Math.max(1,Math.floor(R.w/3));i++){ const wx=ox+Math.round((i+0.5)*R.w*32/Math.max(1,Math.floor(R.w/3)))-15; fat(B2,'window',wx,oy+R.oy-52); }
+    B2.fillStyle='#2a1d14'; B2.fillRect(ox-6,oy+R.oy-64,6,R.h*32+72); B2.fillRect(ox+R.w*32,oy+R.oy-64,6,R.h*32+72); B2.fillRect(ox-6,oy+R.oy+R.h*32,R.w*32+12,6);
+    fat(B2,'door',ox+R.doorX-16,oy+R.oy+R.h*32-3);
+    const objs=[];
+    for(const it of R.layout){ const f=FJ.furni[it.i], r=FJ.atlas['f_'+it.i]; if(!f||!r) continue; const px=ox+it.x*32+Math.round((f.w*32-r[2])/2), py=oy+R.oy+(it.y+f.h)*32-r[3]-(f.l?Math.round((f.h*32-r[3])/2):2);
+      if(f.l) fat(B2,'f_'+it.i,px,py); else objs.push({y:R.oy+(it.y+f.h)*32-4,f:()=>{ fat(B2,'f_'+it.i,px,py); if(it.i==='tv'){ for(let k=0;k<5;k++){ B2.fillStyle=['#2f6fb3','#e8a13a','#0f5b45','#b0436e','#ffd84a'][(k+Math.floor(T*2))%5]; B2.fillRect(px+8+k*14,py+8,14,30); } } if(it.i==='lampu_berdiri'){ B2.globalAlpha=0.25; B2.fillStyle='#ffe2a0'; ell(B2,px+9,py+12,16,10); B2.fill(); B2.globalAlpha=1; } }}); }
+    if(st.dekor&&st.dekor.sel){ const f=FW(st.dekor.sel), g=st.dekor.hover; if(g){ B2.fillStyle=dekorBoleh(st.dekor.sel,g.x,g.y)?'rgba(80,220,140,.35)':'rgba(230,70,70,.35)'; B2.fillRect(ox+g.x*32,oy+R.oy+g.y*32,f.w*32,f.h*32); } }
+    if(st.dekor){ B2.strokeStyle='rgba(255,255,255,.18)'; B2.lineWidth=1; for(let x=0;x<=R.w;x++){ B2.beginPath(); B2.moveTo(ox+x*32+0.5,oy+R.oy); B2.lineTo(ox+x*32+0.5,oy+R.oy+R.h*32); B2.stroke(); } for(let y=0;y<=R.h;y++){ B2.beginPath(); B2.moveTo(ox,oy+R.oy+y*32+0.5); B2.lineTo(ox+R.w*32,oy+R.oy+y*32+0.5); B2.stroke(); } }
+    const pl=p=>objs.push({y:p.y,f:()=>drawPlayer(B2,p,T,now,c)}); st.others.forEach(o=>{ if(o.loc===curLoc()) pl(o); }); pl(me);
+    objs.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+    const X=st.ctx; X.setTransform(1,0,0,1,0,0); X.imageSmoothingEnabled=false; X.drawImage(st.buf,0,0,st.bw*st.s,st.bh*st.s);
+    X.setTransform(st.dpr,0,0,st.dpr,0,0); labels(X,c,T,now);
+  }
+  const TIPE_N={asrama:'Asrama (3×3)',kost:'Kost (3×6)',eksklusif:'Kost eksklusif (6×6)'};
+  async function enterRoom(owner,nama){
+    let d; try{ d=owner===S.uid?await q(sb.rpc('kamar_saya')):await q(sb.from('kamar').select('tipe,layout').eq('user_id',owner).maybeSingle()); }catch(err){ return toast(errText(err)); }
+    if(!d) return toast('Kamar teman belum siap. Minta dia masuk kamarnya dulu.');
+    const [w,h]=FJ.rooms[d.tipe]; closeLayer();
+    if(!st.room) st.cityPos={x:st.me.x,y:st.me.y};
+    st.room={owner,nama:nama||S.prof.display_name,tipe:d.tipe,layout:(d.layout||[]).slice(),w,h,oy:64,doorX:Math.round(w*16)};
+    st.me.x=st.room.doorX; st.me.y=st.room.oy+h*32-20; st.me.face=0; st.target=null; st.zone=null; st.dekor=null; roomHud(); sendPos(true); trackSoon();
+  }
+  function keluarKamar(){ if(!st||!st.room) return; closeLayer(); st.room=null; st.dekor=null; const p=st.cityPos||WD.spawn; const b=B.find(x=>x.k==='kamar'); st.me.x=b?b.door[0]:p.x; st.me.y=b?b.door[1]+20:p.y; st.me.face=2; st.target=null; roomHud(); sendPos(true); trackSoon(); }
+  function roomHud(){ const a=$('#dAct'); if(a) a.classList.add('hidden'); st.zone=null; const mm=$('#dMm'); if(mm) mm.style.display=st.room?'none':''; let h=$('#dRoom'); if(!st.room){ if(h) h.remove(); return; } if(!h){ h=document.createElement('div'); h.id='dRoom'; h.className='roomhud'; $('#dunia').appendChild(h); }
+    const own=st.room.owner===S.uid;
+    h.innerHTML=`<span class="pill" style="cursor:default">${own?'Kamarku':'Kamar '+e(String(st.room.nama).split(' ')[0])} · ${e(TIPE_N[st.room.tipe])}</span>${own?'<button class="pill" id="rDek">Dekorasi</button>':''}<button class="pill" id="rInv">Undang teman</button><button class="pill" id="rOut">Keluar kamar</button>`;
+    if(own) $('#rDek',h).onclick=dekorBuka; $('#rInv',h).onclick=undangPanel; $('#rOut',h).onclick=keluarKamar; }
+  async function asrama(){
+    panel('Asrama & Kost EFL','<div class="loading" style="padding:20px">Memuat…</div>');
+    let d; try{ [d]=await Promise.all([q(sb.rpc('kamar_saya')),koinMuat(true)]); }catch(err){ return panel('Asrama & Kost EFL',`<div class="msg err">${e(errText(err))}</div>`); }
+    const punya=t=>t==='asrama'||S.isSuper||KOIN.milik.has('kamar:'+t), harga=t=>(KOIN.toko.find(x=>x.id==='kamar:'+t)||{}).harga;
+    const row=t=>`<div class="it"><div class="t"><b>${TIPE_N[t]}</b><div class="small mute">${t==='asrama'?'Gratis untuk semua':punya(t)?'Sudah dimiliki':fmtKoin(harga(t))+' koin, sekali bayar'}</div></div>${d.tipe===t?'<span class="chip ok">Dipakai</span>':punya(t)?`<button class="btn3 sm" data-pk="${t}">Pakai</button>`:`<button class="btn sm" data-bk="${t}">Beli</button>`}</div>`;
+    panel('Asrama & Kost EFL',`<p class="small mute" style="margin-top:0">Saldo: <b>${fmtKoin(KOIN.saldo)} koin</b>. Pilih kamar, tata dengan furnitur, lalu undang teman nongkrong.</p><button class="btn full" id="aIn">Masuk kamarku</button><div class="list" style="margin-top:12px">${['asrama','kost','eksklusif'].map(row).join('')}</div><button class="btn3 full" id="aToko" style="margin-top:10px">Toko furnitur</button>`,
+      md=>{ $('#aIn',md).onclick=()=>enterRoom(S.uid); $('#aToko',md).onclick=tokoFurni;
+        $$('[data-bk]',md).forEach(b=>b.onclick=async()=>{ const t=b.dataset.bk; try{ if(await koinBeli({n:TIPE_N[t],shop:'kamar:'+t,harga:harga(t)})){ await q(sb.rpc('kamar_pindah',{p_tipe:t})); asrama(); } }catch(err){ toast(errText(err)); } });
+        $$('[data-pk]',md).forEach(b=>b.onclick=async()=>{ try{ const r=await q(sb.rpc('kamar_pindah',{p_tipe:b.dataset.pk})); if(!r.ok) return toast(r.msg); toast('Pindah ke '+TIPE_N[r.tipe]+'.'); asrama(); }catch(err){ toast(errText(err)); } }); });
+  }
+  function furniThumb(id){ const r=FJ.atlas['f_'+id]; if(!r) return ''; const k=Math.min(2,56/Math.max(r[2],r[3])); return `<span class="fth" style="display:inline-block;image-rendering:pixelated;width:${Math.round(r[2]*k)}px;height:${Math.round(r[3]*k)}px;background:url(${ASSET}furni.png) -${Math.round(r[0]*k)}px -${Math.round(r[1]*k)}px/${Math.round(FIMG.width*k)}px ${Math.round(FIMG.height*k)}px"></span>`; }
+  async function tokoFurni(){
+    try{ await koinMuat(true); }catch(err){ return toast(errText(err)); }
+    const L=KOIN.toko.filter(t=>t.kategori==='furni');
+    panel('Toko furnitur',`<p class="small mute" style="margin-top:0">Saldo: <b>${fmtKoin(KOIN.saldo)} koin</b>. Barang yang sudah dibeli bisa ditata lewat tombol Dekorasi di kamarmu.</p><div class="list">${L.map(t=>{ const id=t.id.split(':')[1], own=S.isSuper||KOIN.milik.has(t.id); return `<div class="it" style="align-items:center"><div style="width:64px;display:grid;place-items:center">${furniThumb(id)}</div><div class="t"><b>${e(t.nama)}</b><div class="small mute">${t.w}×${t.h} petak · ${own?'Sudah dimiliki':fmtKoin(t.harga)+' koin'}</div></div>${own?'<span class="chip ok">Punya</span>':`<button class="btn sm" data-fb="${e(t.id)}">Beli</button>`}</div>`; }).join('')}</div>`,
+      md=>$$('[data-fb]',md).forEach(b=>b.onclick=async()=>{ const t=L.find(x=>x.id===b.dataset.fb); try{ if(await koinBeli({n:t.nama,shop:t.id,harga:t.harga})) tokoFurni(); }catch(err){ toast(errText(err)); } }),true);
+  }
+  /* dekorasi: pilih barang → ketuk lantai untuk menaruh; ketuk barang terpasang untuk mengangkat */
+  function dekorBoleh(id,x,y,skip){ const R=st.room, f=FW(id); if(x<0||y<0||x+f.w>R.w||y+f.h>R.h) return false; if(f.l) return true;
+    for(const it of R.layout){ if(it===skip) continue; const g=FJ.furni[it.i]; if(!g||g.l) continue; if(x<it.x+g.w&&x+f.w>it.x&&y<it.y+g.h&&y+f.h>it.y) return false; } return true; }
+  function dekorBuka(){ st.dekor={sel:null,hover:null}; st.target=null; dekorBar(); }
+  function dekorBar(){
+    let bar=$('#dDek'); if(!st.dekor){ if(bar) bar.remove(); return; } if(!bar){ bar=document.createElement('div'); bar.id='dDek'; bar.className='dekbar'; $('#dunia').appendChild(bar); }
+    const R=st.room, placed=new Set(R.layout.map(i=>i.i)), own=Object.keys(FJ.furni).filter(id=>S.isSuper||KOIN.milik.has('furni:'+id));
+    const inv=own.filter(id=>!placed.has(id));
+    bar.innerHTML=`<div class="dh"><b>Dekorasi</b><span class="small">${st.dekor.sel?'Ketuk lantai untuk menaruh '+e(FJ.furni[st.dekor.sel].n):'Pilih barang, atau ketuk barang di kamar untuk mengangkatnya.'}</span><button class="pill" id="dkT">Toko</button><button class="pill" id="dkS" style="background:#0f5b45">Simpan</button><button class="pill" id="dkX">Batal</button></div>
+      <div class="dl">${inv.length?inv.map(id=>`<button class="di ${st.dekor.sel===id?'on':''}" data-di="${id}" title="${e(FJ.furni[id].n)}">${furniThumb(id)}<span>${e(FJ.furni[id].n)}</span></button>`).join(''):'<span class="small" style="padding:8px">Semua barang sudah terpasang. Beli lagi di Toko.</span>'}</div>`;
+    $$('[data-di]',bar).forEach(b=>b.onclick=()=>{ st.dekor.sel=st.dekor.sel===b.dataset.di?null:b.dataset.di; dekorBar(); });
+    $('#dkT',bar).onclick=tokoFurni;
+    $('#dkX',bar).onclick=async()=>{ st.dekor=null; dekorBar(); const d=await q(sb.rpc('kamar_saya')).catch(()=>null); if(d&&st.room) st.room.layout=d.layout; };
+    $('#dkS',bar).onclick=async()=>{ try{ const r=await q(sb.rpc('kamar_simpan',{p_layout:st.room.layout})); if(!r.ok) return toast(r.msg); toast('Kamar tersimpan.'); st.dekor=null; dekorBar(); }catch(err){ toast(errText(err)); } };
+  }
+  function dekorTap(p){ const R=st.room, gx=Math.floor(p.x/32), gy=Math.floor((p.y-R.oy)/32);
+    if(st.dekor.sel){ const f=FW(st.dekor.sel), x=Math.min(Math.max(0,gx),R.w-f.w), y=Math.min(Math.max(0,gy),R.h-f.h); st.dekor.hover={x,y};
+      if(!dekorBoleh(st.dekor.sel,x,y)) return toast('Tidak muat di situ.');
+      R.layout.push({i:st.dekor.sel,x,y}); st.dekor.sel=null; st.dekor.hover=null; return dekorBar(); }
+    const hit=[...R.layout].reverse().find(it=>{ const f=FW(it.i); return gx>=it.x&&gx<it.x+f.w&&gy>=it.y&&gy<it.y+f.h; });
+    if(hit){ R.layout.splice(R.layout.indexOf(hit),1); st.dekor.sel=hit.i; st.dekor.hover={x:hit.x,y:hit.y}; dekorBar(); } }
+  function undangPanel(){
+    const L=[...st.others.values()].filter(o=>o.loc!==curLoc());
+    panel('Undang teman nongkrong',L.length?`<p class="small mute" style="margin-top:0">Teman yang sedang online di EFL World.</p><div class="list">${L.map(o=>`<div class="it"><div class="t"><b>${e(o.nama)}</b><div class="small mute">${(o.loc||'kota')==='kota'?'Di kota':'Di kamar lain'}</div></div><button class="btn sm" data-ud="${e(o.id)}">Undang</button></div>`).join('')}</div>`:'<p class="mute">Belum ada teman lain yang online. Coba lagi nanti.</p>',
+      md=>$$('[data-ud]',md).forEach(b=>b.onclick=()=>{ if(!live()) return toast('Koneksi sedang menyambung ulang.'); st.ch.send({type:'broadcast',event:'undang',payload:{id:S.uid,to:b.dataset.ud,owner:st.room.owner,nama:S.prof.display_name,pemilik:st.room.nama}}); b.disabled=true; b.textContent='Terkirim'; }));
+  }
+  function undangan(p){ const old=$('#dInv'); if(old) old.remove(); const d=document.createElement('div'); d.id='dInv'; d.className='invcard';
+    d.innerHTML=`<b>${e(String(p.nama).split(' ')[0])}</b> mengajakmu nongkrong di ${p.owner===p.id?'kamarnya':'kamar '+e(String(p.pemilik).split(' ')[0])}.<div style="display:flex;gap:6px;margin-top:8px"><button class="pill" id="iGo" style="background:#0f5b45">Datang</button><button class="pill" id="iNo">Nanti</button></div>`;
+    $('#dunia').appendChild(d); $('#iGo',d).onclick=()=>{ d.remove(); enterRoom(p.owner,p.pemilik); }; $('#iNo',d).onclick=()=>d.remove(); setTimeout(()=>d.remove(),20000); }
   async function arena(){
     panel('Arena Permainan','<div class="loading" style="padding:20px">Memuat permainan…</div>',null,true);
     try{ const games=await q(sb.from('permainan').select('*').eq('aktif',true).order('urutan'));
@@ -1649,6 +1749,7 @@ const Dunia=(()=>{
       #avEd .op canvas{width:72px;height:72px;display:block;margin:0 auto 2px}
       #avEd .op.on{border-color:#0f5b45;box-shadow:0 0 0 2px #0f5b4533}
       #avEd .op.lock{opacity:.5}
+      .fth{display:inline-block;image-rendering:pixelated}
       #avEd .op .harga{display:block;font-size:11px;font-weight:700;color:#a8641a;margin-top:2px}
       #avEd .op .lk{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:6px;background:#14202b;display:grid;place-items:center}
       #avEd .sw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}

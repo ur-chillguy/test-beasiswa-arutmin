@@ -88,7 +88,7 @@ gd.rectangle([0,28*T,W,28*T+1],fill=(120,116,128,255))
 tile_fill(ground,WATER,0,30*T,W,2*T); tile_fill(ground,WATER_TOP,0,30*T,W,T)
 mark(0,30*T+8,W,2*T)
 # park pond (band C left)
-pond=nine(POOL,4*T,3*T); ground.alpha_composite(pond,(2*T,23*T)); mark(2*T+6,23*T+8,4*T-12,3*T-14)
+
 # fountain in plaza
 ftn=nine(POOL,3*T,2*T); FX,FY=14*T+16,13*T+8; ground.alpha_composite(ftn,(FX,FY)); mark(FX+6,FY+8,3*T-12,2*T-12)
 # map border
@@ -106,6 +106,7 @@ B=[ # key, name, sign, tile x,y,w,h, wall tex, wall tint, roof color, window, st
  dict(k='izin',n='Kantor Administrasi',sign='ADMINISTRASI',x=1,y=12,w=7,h=5,wall=W_GRAY,wt='#c9ccd2',roof='#4b5563',win='rect',acc='#374151',style='office'),
  dict(k='arena',n='Arena Permainan',sign='ARENA',x=24,y=12,w=7,h=5,wall=W_GRAY,wt='#3a2b55',roof='#b0436e',win='dark',acc='#ff5fa2',style='neon'),
  dict(k='hall',n='Hall of Alumni',sign='HALL OF ALUMNI',x=10,y=22,w=12,h=6,wall=W_PLAS,wt='#efe4cf',roof='#8a6d3b',win='arch',acc='#c9892a',style='pillar'),
+ dict(k='kamar',n='Asrama & Kost EFL',sign='ASRAMA & KOST',x=1,y=22,w=7,h=6,wall=W_BRICK,wt='#c9a27a',roof='#2f6fb3',win='brown',acc='#24467a',style='awning'),
  dict(k='panitia',n='Pos Panitia EFL',sign='POS PANITIA',x=24,y=22,w=7,h=6,wall=W_PLAS,wt='#e6ddf3',roof='#6b4ea8',win='brown',acc='#53398a',style='flag'),
 ]
 def awning(w,col):
@@ -218,15 +219,15 @@ for x in range(80,W,192):
         if lx>W-20 or any(abs(lx-dxx)<48 for dxx in DOORX): continue
         if sr in (11,21) and 8*T<lx<24*T and sr==11: continue
         prop('lamp',lx,sr*T+30,(10,8))
-for x in (2*T,6*T,26*T,29*T): prop('planter',x,21*T+30,(26,12))
+for x in (26*T,29*T): prop('planter',x,21*T+30,(26,12))
 # tree border top/edges and park
 for x in range(16,W,44):
     if random.random()<0.9: prop('tree_r' if random.random()<0.6 else 'tree_p',x+random.randint(-6,6),26,(14,10))
-for (x,y) in [(9*T+14,4*T),(22*T+14,4*T),(22*T+18,14*T+20),(T,26*T+10),(7*T,27*T),(3*T+10,22*T+22),(6*T+20,22*T+18),(31*T-14,26*T+16),(23*T+6,26*T+24),(T-12,13*T),(31*T-10,13*T)]:
+for (x,y) in [(9*T+14,4*T),(22*T+14,4*T),(22*T+18,14*T+20),(T-6,29*T-4),(31*T-14,26*T+16),(23*T+6,26*T+24),(T-12,13*T),(31*T-10,13*T)]:
     prop(random.choice(['tree_r','tree_r','tree_p']),x,y,(14,10))
 prop('statue',FX+48,FY+44,None)
 prop('flag',20*T+28,7*T-2,(6,6)); prop('flag',12*T-14,7*T-2,(6,6))
-for (x,y) in [(11*T,13*T+6),(20*T,13*T+6),(11*T,16*T+2),(20*T,16*T+2),(3*T,27*T),(5*T+16,27*T),(12*T,29*T+8),(19*T,29*T+8)]:
+for (x,y) in [(11*T,13*T+6),(20*T,13*T+6),(11*T,16*T+2),(20*T,16*T+2),(12*T,29*T+8),(19*T,29*T+8)]:
     prop('bench',x,y,(36,8))
 BOARD=[10*T+4,12*T+40]; prop('board',BOARD[0],BOARD[1],(46,8))
 for (x,y) in [(8*T+20,7*T+28),(23*T+10,17*T+28),(9*T+8,21*T+28)]: prop('bin_green',x,y,(14,8))
