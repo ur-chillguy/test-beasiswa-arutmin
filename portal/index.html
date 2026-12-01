@@ -1764,24 +1764,25 @@ function updateBanner(){
     #worldBanner .bub p{margin:4px 0 10px;font-size:12.5px;color:#5d6b76;line-height:1.35}
     #worldBanner .bub .go{background:#0f5b45;color:#fff;border:0;border-radius:12px;padding:9px 14px;font-weight:800;font-size:13px;cursor:pointer;width:auto}
     #worldBanner .bub .x{position:absolute;top:6px;right:8px;background:none;border:0;color:#5d6b76;font-size:16px;cursor:pointer;width:auto;padding:2px 4px;line-height:1}
-    #worldBanner .ava{width:104px;height:116px;cursor:pointer;border:0;padding:0;background:none;position:relative}
+    #worldBanner .ava{width:116px;height:136px;cursor:pointer;border:0;padding:0;background:none;position:relative}
     #worldBanner .ava svg{position:absolute;inset:0}
-    #worldBanner .ava canvas{position:absolute;left:2px;top:0;width:100px;height:112px;image-rendering:pixelated}
+    #worldBanner .ava canvas{position:absolute;left:-2px;top:0;width:120px;height:134px;image-rendering:pixelated;filter:drop-shadow(2px 3px 0 rgba(20,32,43,.25))}
+    #worldBanner .ava:hover canvas{transform:translateY(-2px)}
     #worldBanner.min .bub{display:none}
-    @media (max-width:560px){#worldBanner .bub{max-width:200px;margin-bottom:50px}#worldBanner .ava{width:88px;height:98px}#worldBanner .ava canvas{width:84px;height:94px}}
+    @media (max-width:560px){#worldBanner .bub{max-width:200px;margin-bottom:50px}#worldBanner .ava{width:100px;height:118px}#worldBanner .ava canvas{width:104px;height:116px}}
     @media (prefers-reduced-motion:reduce){#worldBanner *{animation:none!important}}
   </style>
   <div class="bub" role="region" aria-label="Ajakan EFL World"><button class="x" id="wbX" aria-label="Kecilkan">×</button><b>${e(lines[0])}</b><p>${e(lines[1])}</p><button class="go" id="wbGo">Masuk EFL World</button></div>
-  <button class="ava" id="wbAva" aria-label="Masuk EFL World"><svg viewBox="0 0 104 116" aria-hidden="true"><path d="M52 6c22 0 44 12 46 38 3 30-14 62-46 66C20 114 3 92 6 60 8 30 28 6 52 6z" fill="#e8a13a" stroke="#14202b" stroke-width="2.5"/><path d="M20 82c10 14 22 20 34 20" stroke="#14202b" stroke-width="2" fill="none" stroke-linecap="round" opacity=".25"/></svg><canvas width="200" height="224"></canvas></button>`;
+  <button class="ava" id="wbAva" aria-label="Masuk EFL World"><canvas width="200" height="224"></canvas></button>`;
   b.classList.toggle('min',collapsed);
   const go=()=>{ S.lastTab=S.tab; go2(); }; const go2=()=>{ b.remove(); S.tab='dunia'; renderTabs(); render(); };
   $('#wbGo').onclick=go; $('#wbAva').onclick=()=>{ if(b.classList.contains('min')){ b.classList.remove('min'); try{sessionStorage.removeItem('efl_banner_min');}catch(_){} } else go(); };
   $('#wbX').onclick=()=>{ b.classList.add('min'); try{sessionStorage.setItem('efl_banner_min','1');}catch(_){} };
-  const cv=$('#wbAva canvas'), x=cv.getContext('2d'), av=avNorm(S.prof.avatar)||avDefault((S.data.myDet||{}).jk==='P'?'P':'L'), t0=performance.now();
+  const cv=$('#wbAva canvas'), x=cv.getContext('2d'), av=avDefault('L'), t0=performance.now();
   clearTimeout(window.__wbRaf);
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const tick=()=>{ if(!document.body.contains(cv)) return; const T=(performance.now()-t0)/1000; x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,200,224);
-    { const em=(!reduce&&(T%5)<1.6)?'wave':null, sp=pixAvatar(av,em?Math.floor(T*8)/8:0,-1,false,em), k=3; x.imageSmoothingEnabled=false; x.drawImage(sp.c,104-sp.ox*k,214-sp.oy*k,sp.c.width*k,sp.c.height*k); } if(!reduce||!lpcSheet(av)) window.__wbRaf=setTimeout(tick,110); };
+    { const em=(!reduce&&(T%5)<1.6)?'wave':null, sp=pixAvatar(av,em?Math.floor(T*8)/8:0,-1,false,em,2), k=4; x.imageSmoothingEnabled=false; x.drawImage(sp.c,100-sp.ox*k,222-sp.oy*k,sp.c.width*k,sp.c.height*k); } if(!reduce||!lpcSheet(av)) window.__wbRaf=setTimeout(tick,110); };
   tick();
 }
 
